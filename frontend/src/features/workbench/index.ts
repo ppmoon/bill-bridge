@@ -1,0 +1,1 @@
+export { WorkbenchPlaceholder } from "./WorkbenchPlaceholder";
