@@ -5,7 +5,7 @@
 | 产品名称 | 对账桥（BillBridge / StatementBridge） |
 | 文档状态 | 初稿，作为后续 6 步工程设计的输入 |
 | 目标读者 | 产品、设计、Rust 后端、React/TypeScript 前端 |
-| 关联文档 | [README](../README.md)；设计文档 `docs/01`–`docs/06` 待交付 |
+| 关联文档 | [README](../README.md)；[01 领域模型](01-domain-model.md)、[02 UI/UX](02-ui-ux-design.md)、[03 数据结构与状态机](03-data-er-state-machines.md)、[04 系统架构](04-system-architecture.md)、[05 核心算法](05-core-logic-algorithms.md)、[06 质量与可靠性](06-quality-reliability.md) |
 
 ---
 
@@ -182,7 +182,7 @@
 - 金额路径禁止 IEEE 浮点；统一使用整数分。
 - 前端可以展示与编辑，最终验算以后端确定性结果为准。
 
-更细的模块边界、进程模型与 IPC 在 `docs/04-system-architecture.md` 中定义（待交付）。
+更细的模块边界、进程模型与 IPC 见 [`docs/04-system-architecture.md`](04-system-architecture.md)。
 
 ---
 
@@ -253,7 +253,7 @@
 opening_minor + inflow_minor − outflow_minor = computed_closing_minor
 ```
 
-完整 ER、状态机与字段约束在 `docs/03-data-er-state-machines.md` 中展开（待交付）。
+完整 ER、状态机与字段约束见 [`docs/03-data-er-state-machines.md`](03-data-er-state-machines.md)。
 
 ---
 
@@ -313,11 +313,11 @@ opening_minor + inflow_minor − outflow_minor = computed_closing_minor
 | 步骤 | 文档 | 状态 |
 | --- | --- | --- |
 | — | `docs/PRD.md`（本文） | 已交付 |
-| 1 | `docs/01-domain-model.md` 业务领域模型 | 待交付 |
-| 2 | `docs/02-ui-ux-design.md` 交互与用户体验 UI/UX | 待交付 |
-| 3 | `docs/03-data-er-state-machines.md` 数据结构、ER 图与状态机 | 待交付 |
-| 4 | `docs/04-system-architecture.md` 系统架构与模块边界 | 待交付 |
-| 5 | `docs/05-core-logic-algorithms.md` 核心逻辑与算法 | 待交付 |
-| 6 | `docs/06-quality-reliability.md` 质量指标与可靠性 | 待交付 |
+| 1 | [`docs/01-domain-model.md`](01-domain-model.md) 业务领域模型 | 已完成 |
+| 2 | [`docs/02-ui-ux-design.md`](02-ui-ux-design.md) 交互与用户体验 UI/UX | 已完成 |
+| 3 | [`docs/03-data-er-state-machines.md`](03-data-er-state-machines.md) 数据结构、ER 图与状态机 | 已完成 |
+| 4 | [`docs/04-system-architecture.md`](04-system-architecture.md) 系统架构与模块边界 | 已完成 |
+| 5 | [`docs/05-core-logic-algorithms.md`](05-core-logic-algorithms.md) 核心逻辑与算法 | 已完成 |
+| 6 | [`docs/06-quality-reliability.md`](06-quality-reliability.md) 质量指标与可靠性 | 已完成 |
 
 后续实现以这 6 份设计文档为约束；若设计与本文护栏冲突，以第 1.3 节四条护栏为准。

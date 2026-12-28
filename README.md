@@ -33,15 +33,15 @@
 
 ## 研发设计路线图
 
-按 6 步工程设计流程推进。当前处于文档初始化阶段：产品需求已写入 PRD，下列设计文档均为 **待交付**。
+按 6 步工程设计流程推进。产品需求与 6 份工程设计文档均已完成；跨文档阻塞项 `BLK-01`～`BLK-05` 已在设计基线中关闭。
 
 | 步骤 | 文档 | 内容 | 状态 |
 | --- | --- | --- | --- |
-| 1 | [`docs/01-domain-model.md`](docs/01-domain-model.md) | 业务领域模型 | 待交付 |
-| 2 | [`docs/02-ui-ux-design.md`](docs/02-ui-ux-design.md) | 交互与用户体验 UI/UX | 待交付 |
-| 3 | [`docs/03-data-er-state-machines.md`](docs/03-data-er-state-machines.md) | 数据结构、ER 图与状态机 | 待交付 |
-| 4 | [`docs/04-system-architecture.md`](docs/04-system-architecture.md) | 系统架构与模块边界 | 待交付 |
-| 5 | [`docs/05-core-logic-algorithms.md`](docs/05-core-logic-algorithms.md) | 核心逻辑与算法 | 待交付 |
-| 6 | [`docs/06-quality-reliability.md`](docs/06-quality-reliability.md) | 质量指标与可靠性 | 待交付 |
+| 1 | [`docs/01-domain-model.md`](docs/01-domain-model.md) | 业务领域模型 | 已完成 |
+| 2 | [`docs/02-ui-ux-design.md`](docs/02-ui-ux-design.md) | 交互与用户体验 UI/UX | 已完成 |
+| 3 | [`docs/03-data-er-state-machines.md`](docs/03-data-er-state-machines.md) | 数据结构、ER 图与状态机 | 已完成 |
+| 4 | [`docs/04-system-architecture.md`](docs/04-system-architecture.md) | 系统架构与模块边界 | 已完成 |
+| 5 | [`docs/05-core-logic-algorithms.md`](docs/05-core-logic-algorithms.md) | 核心逻辑与算法 | 已完成 |
+| 6 | [`docs/06-quality-reliability.md`](docs/06-quality-reliability.md) | 质量指标与可靠性 | 已完成 |
 
 产品需求文档：[`docs/PRD.md`](docs/PRD.md)（已交付）。
