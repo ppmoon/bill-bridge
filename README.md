@@ -1,8 +1,8 @@
-# 对账桥（BillBridge / StatementBridge）
+# BillBridge
 
 ## 项目定位
 
-对账桥（BillBridge / StatementBridge）是本地优先的个人账单脱敏、统一对账与财务分析工作台。支持将银行文本 PDF、扫描 PDF、手机截图、CSV、微信/支付宝账单在本地物理脱敏后统一为标准账单表，30 秒内完成确定性余额对账并运行本地财务分析 Playbook，支持导出至 Actual Budget / Firefly III / Beancount / 标准 CSV。
+BillBridge 是本地优先的个人账单脱敏、统一对账与财务分析工作台。支持将银行文本 PDF、扫描 PDF、手机截图、CSV、微信/支付宝账单在本地物理脱敏后统一为标准账单表，30 秒内完成确定性余额对账并运行本地财务分析 Playbook，支持导出至 Actual Budget / Firefly III / Beancount / 标准 CSV。
 
 完整产品需求见 **[docs/PRD.md](docs/PRD.md)**。
 

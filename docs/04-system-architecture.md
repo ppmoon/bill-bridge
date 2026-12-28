@@ -1,4 +1,4 @@
-# 04. 系统架构与模块边界（System Architecture & Module Boundaries）— 对账桥 / StatementBridge
+# 04. 系统架构与模块边界（System Architecture & Module Boundaries）— BillBridge
 
 - **适用仓库**：`ppmoon/bill-bridge`
 - **上游基线**：`docs/01-domain-model.md`、`docs/03-data-er-state-machines.md`

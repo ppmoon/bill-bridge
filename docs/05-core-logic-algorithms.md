@@ -1,4 +1,4 @@
-# 05. 核心业务逻辑与确定性算法（Core Logic & Algorithms）— 对账桥 / StatementBridge
+# 05. 核心业务逻辑与确定性算法（Core Logic & Algorithms）— BillBridge
 
 - **适用仓库**：`ppmoon/bill-bridge`
 - **上游基线**：`docs/01-domain-model.md`、`docs/03-data-er-state-machines.md`、`docs/04-system-architecture.md`

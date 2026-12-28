@@ -1,4 +1,4 @@
-# 06. 质量指标、测试策略与可靠性规格（Quality Metrics & Reliability）— 对账桥 / StatementBridge
+# 06. 质量指标、测试策略与可靠性规格（Quality Metrics & Reliability）— BillBridge
 
 - **适用仓库**：`ppmoon/bill-bridge`
 - **上游基线**：
@@ -271,7 +271,7 @@ deny = [
 ### 4.3 可直接落仓的 `.github/workflows/ci.yml` 蓝图
 
 ```yaml
-name: StatementBridge CI Gate
+name: BillBridge CI Gate
 
 on:
   pull_request:

@@ -1,4 +1,4 @@
-# 01. 领域模型（Domain Model）— 对账桥 / StatementBridge
+# 01. 领域模型（Domain Model）— BillBridge
 
 - **适用仓库**：`ppmoon/bill-bridge`
 - **技术栈基线**：Rust 本地后端 + React + TypeScript 前端 SPA（本地优先、默认零落盘）

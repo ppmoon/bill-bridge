@@ -1,4 +1,4 @@
-# 03. 数据结构、ER 图与状态机 — 对账桥 / StatementBridge
+# 03. 数据结构、ER 图与状态机 — BillBridge
 
 - **适用仓库**：`ppmoon/bill-bridge`
 - **上游基线**：`docs/01-domain-model.md`（严格沿用统一语言与 INV-01 ~ INV-08 不变量）

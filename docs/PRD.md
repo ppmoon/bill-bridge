@@ -1,8 +1,8 @@
-# 对账桥（BillBridge / StatementBridge）产品需求文档（PRD）
+# BillBridge 产品需求文档（PRD）
 
 | 项 | 内容 |
 | --- | --- |
-| 产品名称 | 对账桥（BillBridge / StatementBridge） |
+| 产品名称 | BillBridge |
 | 文档状态 | 初稿，作为后续 6 步工程设计的输入 |
 | 目标读者 | 产品、设计、Rust 后端、React/TypeScript 前端 |
 | 关联文档 | [README](../README.md)；[01 领域模型](01-domain-model.md)、[02 UI/UX](02-ui-ux-design.md)、[03 数据结构与状态机](03-data-er-state-machines.md)、[04 系统架构](04-system-architecture.md)、[05 核心算法](05-core-logic-algorithms.md)、[06 质量与可靠性](06-quality-reliability.md) |
@@ -11,7 +11,7 @@
 
 ## 1. 产品定位与核心问题
 
-对账桥是一款 **本地优先** 的个人账单脱敏、统一对账与财务分析工作台。用户把手头格式各异的个人账单拖入本机，先完成物理脱敏，再统一为标准账单表，随后用确定性程序完成余额对账，并运行本地财务分析 Playbook。
+BillBridge 是一款 **本地优先** 的个人账单脱敏、统一对账与财务分析工作台。用户把手头格式各异的个人账单拖入本机，先完成物理脱敏，再统一为标准账单表，随后用确定性程序完成余额对账，并运行本地财务分析 Playbook。
 
 ### 1.1 POV（用户视角）
 
