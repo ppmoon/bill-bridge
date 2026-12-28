@@ -1,0 +1,192 @@
+name: BillBridge CI Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  rust-lint-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+      - run: cargo fmt --all -- --check
+        working-directory: backend
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+        working-directory: backend
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: backend/Cargo.toml
+          command: check advisories licenses bans sources
+
+  rust-test-proptest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROPTEST_CASES: "1000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+      - run: cargo test --workspace --locked
+        working-directory: backend
+
+  contract-sync-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+      - run: cargo test -p bill-server export_ts_bindings --locked
+        working-directory: backend
+      - run: git diff --exit-code frontend/src/shared/types/generated.ts
+
+  frontend-lint-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect frontend workspace
+        id: frontend
+        run: |
+          if [ -f frontend/package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "frontend/package.json is absent; skipping frontend-lint-unit until M0b lands."
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.frontend.outputs.present == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        if: steps.frontend.outputs.present == 'true'
+        working-directory: frontend
+      - run: npm run lint
+        if: steps.frontend.outputs.present == 'true'
+        working-directory: frontend
+      - run: npm run typecheck
+        if: steps.frontend.outputs.present == 'true'
+        working-directory: frontend
+      - run: npm run test:unit
+        if: steps.frontend.outputs.present == 'true'
+        working-directory: frontend
+      - run: npm audit --audit-level=high
+        if: steps.frontend.outputs.present == 'true'
+        working-directory: frontend
+
+  static-privacy-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit no unauthorized network egress or external CDN
+        run: |
+          set -euo pipefail
+
+          # 1. 除 bill-runtime 外禁止直接引用 reqwest 或裸 TcpStream
+          if grep -rnE "reqwest::|TcpStream::connect" backend/crates/ --exclude-dir=bill-runtime; then
+            echo "Unauthorized network client usage outside bill-runtime"
+            exit 1
+          fi
+
+          # 2. bill-server 默认监听地址必须为 127.0.0.1
+          if ! grep -rnE "127\.0\.0\.1" backend/crates/bill-server/; then
+            echo "bill-server must bind to 127.0.0.1"
+            exit 1
+          fi
+          if grep -rnE "SocketAddr::from\(\(\[0, 0, 0, 0\]|bind\(\s*\"0\.0\.0\.0|BIND_HOST.*=.*\"0\.0\.0\.0\"" backend/crates/bill-server/; then
+            echo "bill-server must not bind to 0.0.0.0"
+            exit 1
+          fi
+
+          # 3. 前端源码禁止引入外部 CDN 链接（M0b 落地前目录可能尚不存在）
+          if [ -d frontend/src ] || [ -f frontend/index.html ]; then
+            targets=()
+            [ -d frontend/src ] && targets+=(frontend/src)
+            [ -f frontend/index.html ] && targets+=(frontend/index.html)
+            if grep -rnE "https?://(cdn\.|unpkg\.|fonts\.googleapis\.|cdnjs\.)" "${targets[@]}"; then
+              echo "External CDN references are forbidden"
+              exit 1
+            fi
+          fi
+
+          # 4. 禁止浏览器持久化存储 API
+          if [ -d frontend/src ]; then
+            if grep -rnE "\b(localStorage|sessionStorage|indexedDB)\b" frontend/src/; then
+              echo "Browser persistent storage APIs are forbidden"
+              exit 1
+            fi
+          fi
+
+          # 5. tracing 日志宏禁止打印敏感结构体
+          tracing_hits="$(grep -rnE "tracing::(trace|debug|info|warn|error)!" backend/crates/ || true)"
+          if [ -n "$tracing_hits" ] && printf '%s\n' "$tracing_hits" | grep -E "TransactionRow|RawDocumentBytes|amount_minor|api_key|ApiKey"; then
+            echo "tracing macros must not log sensitive structures"
+            exit 1
+          fi
+
+  e2e-playwright:
+    needs: [rust-lint-security, frontend-lint-unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect frontend workspace
+        id: frontend
+        run: |
+          if [ -f frontend/package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "frontend/package.json is absent; skipping e2e-playwright until M0b lands."
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.frontend.outputs.present == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.frontend.outputs.present == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+        if: steps.frontend.outputs.present == 'true'
+        with:
+          workspaces: backend -> target
+      - run: npm ci && npm run build
+        if: steps.frontend.outputs.present == 'true'
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        if: steps.frontend.outputs.present == 'true'
+        working-directory: frontend
+      - run: cargo build --release -p bill-server --locked
+        if: steps.frontend.outputs.present == 'true'
+        working-directory: backend
+      - run: npx playwright test
+        if: steps.frontend.outputs.present == 'true'
+        working-directory: frontend
+        env:
+          BILL_BRIDGE_BIN: ../backend/target/release/bill-server
