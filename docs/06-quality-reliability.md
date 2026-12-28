@@ -166,6 +166,10 @@
 
 ## 3. 边界条件、故障模式分析（FMEA）与容错可靠性设计
 
+![BillBridge 质量、FMEA 与 CI 门禁总览](diagrams/06-quality-fmea-ci.png)
+
+[draw.io 源文件](diagrams/06-quality-fmea-ci.drawio)
+
 ### 3.1 FMEA 故障模式与应对矩阵
 
 | 编号 | 故障模式 | 触发边界条件 | 严重度 / 影响 | 自动检测机制 | 容错与缓解措施 | 用户降级体验 | 关联测试 |

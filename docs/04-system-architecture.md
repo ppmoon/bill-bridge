@@ -11,6 +11,10 @@
 
 ### 1.1 系统总体架构与信任边界
 
+![BillBridge 系统总体架构与信任边界](diagrams/04-system-architecture.png)
+
+[draw.io 源文件](diagrams/04-system-architecture.drawio)
+
 ```mermaid
 flowchart TB
     subgraph HOST["用户本机（Local Machine — 唯一数据信任边界）"]

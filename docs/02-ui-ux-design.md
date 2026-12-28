@@ -81,6 +81,10 @@
 
 ### 2.1 端到端四段式主任务流
 
+![BillBridge 端到端用户任务流](diagrams/02a-ui-ux-user-flow.png)
+
+[draw.io 源文件](diagrams/02a-ui-ux-user-flow.drawio)
+
 ```mermaid
 flowchart LR
     S0["导入原始文件<br/>SourceDocument"] --> S1{"格式探测<br/>DetectedFormat"}
@@ -258,6 +262,10 @@ flowchart LR
 ```
 
 #### 对账工作台主视图线框（单账单模式 + 右侧原图对照抽屉）
+
+![BillBridge 对账工作台线框](diagrams/02b-ui-ux-workbench-wireframe.png)
+
+[draw.io 源文件](diagrams/02b-ui-ux-workbench-wireframe.drawio)
 
 ```text
 +-----------------------------------------------------------------------+---------------------------+

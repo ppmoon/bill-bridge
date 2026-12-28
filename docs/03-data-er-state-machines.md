@@ -858,6 +858,10 @@ export type WorkspaceGateStatusDto =
 
 > 默认零落盘，以下 ER 模型描述 Rust 本地后端内存中各聚合根与实体的引用关系、基数与级联生命周期。
 
+![BillBridge 内存实体关系图](diagrams/03a-er-diagram.png)
+
+[draw.io 源文件](diagrams/03a-er-diagram.drawio)
+
 ```mermaid
 erDiagram
     RECONCILIATION_SESSION ||--o{ SOURCE_DOCUMENT : "owns"
@@ -998,6 +1002,10 @@ erDiagram
 ---
 
 ## 3. 核心状态机（State Machines）
+
+![BillBridge 核心状态机总览](diagrams/03b-state-machines.png)
+
+[draw.io 源文件](diagrams/03b-state-machines.drawio)
 
 ### 3.1 `RedactionStatus`（脱敏生命周期状态机）
 

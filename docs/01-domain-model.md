@@ -42,6 +42,10 @@
 
 ### 2.1 上下文映射图
 
+![BillBridge 业务领域模型与上下文映射](diagrams/01-business-domain-model.png)
+
+[draw.io 源文件](diagrams/01-business-domain-model.drawio)
+
 ```mermaid
 flowchart TB
     subgraph FE["React + TypeScript SPA（本地浏览器渲染与交互层）"]

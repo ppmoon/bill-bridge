@@ -45,3 +45,18 @@ BillBridge 是本地优先的个人账单脱敏、统一对账与财务分析工
 | 6 | [`docs/06-quality-reliability.md`](docs/06-quality-reliability.md) | 质量指标与可靠性 | 已完成 |
 
 产品需求文档：[`docs/PRD.md`](docs/PRD.md)（已交付）。
+
+## 设计图纸（draw.io）
+
+可编辑源文件与 2x 预览图位于 [`docs/diagrams/`](docs/diagrams/)。
+
+| 图纸 | PNG 预览 | draw.io 源文件 | 对应文档 |
+| --- | --- | --- | --- |
+| 业务领域模型 | [01-business-domain-model.png](docs/diagrams/01-business-domain-model.png) | [01-business-domain-model.drawio](docs/diagrams/01-business-domain-model.drawio) | [docs/01-domain-model.md](docs/01-domain-model.md) |
+| UI/UX 用户任务流 | [02a-ui-ux-user-flow.png](docs/diagrams/02a-ui-ux-user-flow.png) | [02a-ui-ux-user-flow.drawio](docs/diagrams/02a-ui-ux-user-flow.drawio) | [docs/02-ui-ux-design.md](docs/02-ui-ux-design.md) |
+| 对账工作台线框 | [02b-ui-ux-workbench-wireframe.png](docs/diagrams/02b-ui-ux-workbench-wireframe.png) | [02b-ui-ux-workbench-wireframe.drawio](docs/diagrams/02b-ui-ux-workbench-wireframe.drawio) | [docs/02-ui-ux-design.md](docs/02-ui-ux-design.md) |
+| 内存 ER 图 | [03a-er-diagram.png](docs/diagrams/03a-er-diagram.png) | [03a-er-diagram.drawio](docs/diagrams/03a-er-diagram.drawio) | [docs/03-data-er-state-machines.md](docs/03-data-er-state-machines.md) |
+| 核心状态机 | [03b-state-machines.png](docs/diagrams/03b-state-machines.png) | [03b-state-machines.drawio](docs/diagrams/03b-state-machines.drawio) | [docs/03-data-er-state-machines.md](docs/03-data-er-state-machines.md) |
+| 系统架构 | [04-system-architecture.png](docs/diagrams/04-system-architecture.png) | [04-system-architecture.drawio](docs/diagrams/04-system-architecture.drawio) | [docs/04-system-architecture.md](docs/04-system-architecture.md) |
+| 核心算法 | [05-core-algorithms.png](docs/diagrams/05-core-algorithms.png) | [05-core-algorithms.drawio](docs/diagrams/05-core-algorithms.drawio) | [docs/05-core-logic-algorithms.md](docs/05-core-logic-algorithms.md) |
+| 质量 / FMEA / CI | [06-quality-fmea-ci.png](docs/diagrams/06-quality-fmea-ci.png) | [06-quality-fmea-ci.drawio](docs/diagrams/06-quality-fmea-ci.drawio) | [docs/06-quality-reliability.md](docs/06-quality-reliability.md) |

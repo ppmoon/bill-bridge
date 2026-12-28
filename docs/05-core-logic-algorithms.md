@@ -4,6 +4,10 @@
 - **上游基线**：`docs/01-domain-model.md`、`docs/03-data-er-state-machines.md`、`docs/04-system-architecture.md`
 - **硬性前提**：本文档所有财务、统计、容差与阈值算法**严格禁止使用浮点数（`f32`/`f64`）**，全链路采用 `i64`/`i128` 整数分与 `BasisPoints(i32)`（万分比，10000 = 100.00%）定点数实现，确保 `bill-domain` 与 `bill-playbook` 通过 `#![deny(clippy::float_arithmetic)]`。
 
+![BillBridge 核心算法总览](diagrams/05-core-algorithms.png)
+
+[draw.io 源文件](diagrams/05-core-algorithms.drawio)
+
 ---
 
 ## 1. 本地脱敏算法（`bill-redaction`）
