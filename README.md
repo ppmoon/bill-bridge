@@ -48,11 +48,18 @@ cd ../backend && cargo run -p bill-cli -- --port 8765
 bill-cli --bind 0.0.0.0 --port 8765 --no-open --allow-any-loopback-port
 ```
 
-`--allow-any-loopback-port` 只放宽 loopback 的端口匹配，`Host` / `Origin` 仍必须是 `127.0.0.1` 或 `localhost`。
+`--allow-any-loopback-port` 只放宽已允许主机的端口匹配。默认 `Host` / `Origin` 仍必须是 `127.0.0.1` 或 `localhost`。局域网访问需显式传入可重复的 `--allowed-host`（主机名或 IPv4，不含 scheme / 路径 / 空白）：
 
-## k3s 部署与 SSH 隧道访问
+```bash
+bill-cli --bind 0.0.0.0 --port 8765 --no-open --allow-any-loopback-port \
+  --allowed-host 192.168.50.221 --allowed-host n100
+```
 
-在构建机（例如 n150）构建镜像并导入 n100 的 k3s 后，用 SSH 隧道访问本机回环地址。服务只接受 `Host` 为 `127.0.0.1` / `localhost` 的请求，因此浏览器应打开隧道后的本地 URL，而不是集群 Service 名。
+未配置时，`192.168.50.221:8765` 与 `n100:8765` 仍会被拒绝。会话令牌校验保持不变。
+
+## k3s 部署与访问
+
+在构建机（例如 n150）构建镜像并导入 n100 的 k3s 后，可走 SSH 隧道，或在清单启用局域网访问。
 
 ```bash
 # 构建机
@@ -66,7 +73,7 @@ kubectl apply -f deploy/k3s/bill-bridge.yaml
 ssh -L 18765:127.0.0.1:8765 n100
 ```
 
-然后打开 `http://127.0.0.1:18765`。清单把 Pod 的 `hostPort` 绑在节点 `127.0.0.1:8765`，因此隧道目标使用 n100 的回环地址。
+然后打开 `http://127.0.0.1:18765`。当前清单把 `hostPort` 开在节点全部网卡的 `8765`，并允许 `Host` 为 `192.168.50.221` 或 `n100`，因此也可从局域网打开 `http://192.168.50.221:8765` 或 `http://n100:8765`。
 
 开发模式仍可分别启动后端与 Vite：
 

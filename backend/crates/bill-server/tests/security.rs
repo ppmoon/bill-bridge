@@ -235,3 +235,117 @@ async fn remapped_loopback_origin_is_allowed_when_opted_in() {
         .unwrap();
     assert_eq!(response.status(), StatusCode::CREATED);
 }
+
+fn lan_state() -> AppState {
+    let mut state = AppState::for_test(TOKEN);
+    state.bind_port = 8765;
+    state.allow_any_loopback_port = true;
+    state.allowed_hosts = vec!["192.168.50.221".to_string(), "n100".to_string()];
+    state
+}
+
+#[tokio::test]
+async fn default_mode_rejects_lan_host() {
+    let mut state = AppState::for_test(TOKEN);
+    state.bind_port = 8765;
+    let response = app_with_state(state)
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/health")
+                .header("host", "192.168.50.221:8765")
+                .header("x-billbridge-token", TOKEN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let body = json_body(response).await;
+    assert_eq!(body["error"]["code"], "FORBIDDEN_ORIGIN");
+}
+
+#[tokio::test]
+async fn configured_lan_hosts_are_accepted() {
+    for host in ["192.168.50.221:8765", "n100:8765"] {
+        let response = app_with_state(lan_state())
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/health")
+                    .header("host", host)
+                    .header("x-billbridge-token", TOKEN)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "host {host}");
+    }
+}
+
+#[tokio::test]
+async fn configured_lan_hosts_still_reject_unrelated_host() {
+    let response = app_with_state(lan_state())
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/health")
+                .header("host", "evil.example.com:8765")
+                .header("x-billbridge-token", TOKEN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let body = json_body(response).await;
+    assert_eq!(body["error"]["code"], "FORBIDDEN_ORIGIN");
+}
+
+#[tokio::test]
+async fn lan_origin_is_accepted_only_when_configured() {
+    let mut default_state = AppState::for_test(TOKEN);
+    default_state.bind_port = 8765;
+    let rejected = app_with_state(default_state)
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/sessions")
+                .header("host", "127.0.0.1:8765")
+                .header("origin", "http://192.168.50.221:8765")
+                .header("x-billbridge-token", TOKEN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(rejected.status(), StatusCode::FORBIDDEN);
+
+    let accepted = app_with_state(lan_state())
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/sessions")
+                .header("host", "192.168.50.221:8765")
+                .header("origin", "http://192.168.50.221:8765")
+                .header("x-billbridge-token", TOKEN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(accepted.status(), StatusCode::CREATED);
+}
+
+#[tokio::test]
+async fn lan_host_still_requires_token() {
+    let response = app_with_state(lan_state())
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/health")
+                .header("host", "192.168.50.221:8765")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}
