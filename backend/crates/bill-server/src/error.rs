@@ -1,7 +1,9 @@
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use bill_domain::{DomainError, LocalDateError};
+use bill_domain::{DomainError, LocalDateError, MismatchedStatementSummary};
+use bill_export::ExportError;
+use bill_playbook::PlaybookError;
 use bill_runtime::RuntimeError;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -143,11 +145,7 @@ impl From<DomainError> for ApiError {
                 "expected_revision": expected,
                 "actual_revision": actual,
             })),
-            DomainError::ExportBlockedByMismatch => Self::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "EXPORT_BLOCKED_BY_MISMATCH",
-                "export blocked by mismatched statement",
-            ),
+            DomainError::ExportBlockedByMismatch => Self::export_blocked(Vec::new()),
             DomainError::StaleForceExportAck => Self::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "STALE_FORCE_EXPORT_ACK",
@@ -167,6 +165,63 @@ impl From<DomainError> for ApiError {
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "UNPROCESSABLE_ENTITY",
                 other.to_string(),
+            ),
+        }
+    }
+}
+
+impl ApiError {
+    pub fn export_blocked(mismatched: Vec<MismatchedStatementSummary>) -> Self {
+        Self::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "EXPORT_BLOCKED_BY_MISMATCH",
+            "export blocked by mismatched statement",
+        )
+        .with_details(json!({ "mismatched": mismatched }))
+    }
+
+    pub fn stale_force_export_ack() -> Self {
+        Self::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "STALE_FORCE_EXPORT_ACK",
+            "force-export acknowledgment is stale",
+        )
+    }
+}
+
+impl From<ExportError> for ApiError {
+    fn from(err: ExportError) -> Self {
+        match err {
+            ExportError::BlockedByMismatch { mismatched } => Self::export_blocked(mismatched),
+            ExportError::StaleForceExportAck => Self::stale_force_export_ack(),
+            ExportError::EmptySelection => Self::bad_request("no statements selected for export"),
+            ExportError::CurrencyMismatch => Self::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "CURRENCY_MISMATCH",
+                "currency mismatch",
+            ),
+            ExportError::IntegerOverflow => Self::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "INTEGER_OVERFLOW",
+                "integer overflow",
+            ),
+            ExportError::InvalidDate => Self::invalid_date(),
+        }
+    }
+}
+
+impl From<PlaybookError> for ApiError {
+    fn from(err: PlaybookError) -> Self {
+        match err {
+            PlaybookError::IntegerOverflow => Self::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "INTEGER_OVERFLOW",
+                "integer overflow",
+            ),
+            PlaybookError::CurrencyMismatch => Self::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "CURRENCY_MISMATCH",
+                "currency mismatch",
             ),
         }
     }
