@@ -2,8 +2,8 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::process::Command;
 
 use bill_server::{
-    bind_listener, serve_listener, serve_listener_with_options, spa_assets_embedded, ServeOptions,
-    BIND_HOST,
+    bind_listener, parse_allowed_host, serve_listener, serve_listener_with_options,
+    spa_assets_embedded, ServeOptions, BIND_HOST,
 };
 use clap::Parser;
 
@@ -26,6 +26,14 @@ struct Args {
     /// Allow any TCP port on loopback Host/Origin headers (SSH tunnels with a remapped local port).
     #[arg(long)]
     allow_any_loopback_port: bool,
+
+    /// Extra Host/Origin name allowed besides loopback. Repeatable. Hostname or IPv4, no scheme.
+    #[arg(
+        long = "allowed-host",
+        value_name = "HOST",
+        value_parser = parse_allowed_host
+    )]
+    allowed_host: Vec<String>,
 }
 
 #[tokio::main]
@@ -60,6 +68,7 @@ async fn main() {
     let serve_result = if args.bind.is_loopback()
         && args.bind == IpAddr::V4(Ipv4Addr::LOCALHOST)
         && !args.allow_any_loopback_port
+        && args.allowed_host.is_empty()
     {
         serve_listener(listener).await
     } else {
@@ -69,6 +78,7 @@ async fn main() {
                 bind: args.bind,
                 port: local_addr.port(),
                 allow_any_loopback_port: args.allow_any_loopback_port,
+                allowed_hosts: args.allowed_host,
             },
         )
         .await

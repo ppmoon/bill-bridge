@@ -22,6 +22,7 @@ pub async fn security_middleware(
         request.headers(),
         state.bind_port,
         state.allow_any_loopback_port,
+        &state.allowed_hosts,
     ) {
         return err.into_response();
     }
@@ -30,6 +31,7 @@ pub async fn security_middleware(
         request.headers(),
         state.bind_port,
         state.allow_any_loopback_port,
+        &state.allowed_hosts,
     ) {
         return err.into_response();
     }
@@ -85,12 +87,13 @@ fn check_host(
     headers: &HeaderMap,
     bind_port: u16,
     allow_any_loopback_port: bool,
+    allowed_hosts: &[String],
 ) -> Result<(), ApiError> {
     let host = headers
         .get(header::HOST)
         .and_then(|v| v.to_str().ok())
         .ok_or_else(ApiError::forbidden_origin)?;
-    if host_allowed(host, bind_port, allow_any_loopback_port) {
+    if host_allowed(host, bind_port, allow_any_loopback_port, allowed_hosts) {
         Ok(())
     } else {
         Err(ApiError::forbidden_origin())
@@ -102,6 +105,7 @@ fn check_origin(
     headers: &HeaderMap,
     bind_port: u16,
     allow_any_loopback_port: bool,
+    allowed_hosts: &[String],
 ) -> Result<(), ApiError> {
     let mutating = matches!(
         *method,
@@ -109,7 +113,7 @@ fn check_origin(
     );
     match headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
         Some(origin) => {
-            if origin_allowed(origin, bind_port, allow_any_loopback_port) {
+            if origin_allowed(origin, bind_port, allow_any_loopback_port, allowed_hosts) {
                 Ok(())
             } else {
                 Err(ApiError::forbidden_origin())
@@ -139,22 +143,40 @@ fn tokens_equal(provided: &str, expected: &str) -> bool {
     provided.as_bytes().ct_eq(expected.as_bytes()).into()
 }
 
-fn host_allowed(host: &str, bind_port: u16, allow_any_loopback_port: bool) -> bool {
+fn host_allowed(
+    host: &str,
+    bind_port: u16,
+    allow_any_loopback_port: bool,
+    allowed_hosts: &[String],
+) -> bool {
     let host = host.trim();
-    matches_loopback_host(host, bind_port, allow_any_loopback_port)
+    matches_allowed_host(host, bind_port, allow_any_loopback_port, allowed_hosts)
 }
 
-fn origin_allowed(origin: &str, bind_port: u16, allow_any_loopback_port: bool) -> bool {
+fn origin_allowed(
+    origin: &str,
+    bind_port: u16,
+    allow_any_loopback_port: bool,
+    allowed_hosts: &[String],
+) -> bool {
     let origin = origin.trim();
     let Some(rest) = origin.strip_prefix("http://") else {
         return false;
     };
-    matches_loopback_host(rest, bind_port, allow_any_loopback_port)
+    matches_allowed_host(rest, bind_port, allow_any_loopback_port, allowed_hosts)
 }
 
-fn matches_loopback_host(value: &str, bind_port: u16, allow_any_loopback_port: bool) -> bool {
+fn matches_allowed_host(
+    value: &str,
+    bind_port: u16,
+    allow_any_loopback_port: bool,
+    allowed_hosts: &[String],
+) -> bool {
     let (name, port) = split_host_port(value);
-    let name_ok = name.eq_ignore_ascii_case("127.0.0.1") || name.eq_ignore_ascii_case("localhost");
+    let name_ok = is_loopback_name(name)
+        || allowed_hosts
+            .iter()
+            .any(|allowed| name.eq_ignore_ascii_case(allowed));
     if !name_ok {
         return false;
     }
@@ -163,6 +185,54 @@ fn matches_loopback_host(value: &str, bind_port: u16, allow_any_loopback_port: b
         Some(_) if allow_any_loopback_port => true,
         Some(p) => p == bind_port || p == 5173 || p == 4173,
     }
+}
+
+fn is_loopback_name(name: &str) -> bool {
+    name.eq_ignore_ascii_case("127.0.0.1") || name.eq_ignore_ascii_case("localhost")
+}
+
+/// Parse an extra Host/Origin name. Accepts a hostname or IPv4 address without scheme, path, port, or whitespace.
+pub fn parse_allowed_host(value: &str) -> Result<String, String> {
+    if value.is_empty() {
+        return Err("allowed host must not be empty".to_string());
+    }
+    if value.chars().any(char::is_whitespace) {
+        return Err("allowed host must not contain whitespace".to_string());
+    }
+    if value.contains("://") {
+        return Err("allowed host must not include a scheme".to_string());
+    }
+    if value.contains('/') {
+        return Err("allowed host must not include a path".to_string());
+    }
+    if value.contains(':') {
+        return Err("allowed host must be a hostname or IPv4 address without a port".to_string());
+    }
+    if value.parse::<std::net::Ipv4Addr>().is_ok() || is_hostname(value) {
+        Ok(value.to_string())
+    } else {
+        Err("allowed host must be a hostname or IPv4 address".to_string())
+    }
+}
+
+fn is_hostname(value: &str) -> bool {
+    if value.len() > 253 {
+        return false;
+    }
+    value.split('.').all(|label| {
+        let bytes = label.as_bytes();
+        if bytes.is_empty() || bytes.len() > 63 {
+            return false;
+        }
+        let first = bytes[0];
+        let last = bytes[bytes.len() - 1];
+        if !first.is_ascii_alphanumeric() || !last.is_ascii_alphanumeric() {
+            return false;
+        }
+        bytes
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
+    })
 }
 
 fn split_host_port(value: &str) -> (&str, Option<u16>) {
@@ -191,58 +261,252 @@ pub fn generate_api_token() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{host_allowed, origin_allowed};
+    use super::{host_allowed, origin_allowed, parse_allowed_host};
 
     const BIND_PORT: u16 = 8765;
 
+    fn no_extra() -> &'static [String] {
+        &[]
+    }
+
+    fn extra_hosts() -> Vec<String> {
+        vec!["192.168.50.221".to_string(), "n100".to_string()]
+    }
+
     #[test]
     fn default_mode_accepts_bind_and_dev_ports_only() {
-        assert!(host_allowed("127.0.0.1:8765", BIND_PORT, false));
-        assert!(host_allowed("localhost:8765", BIND_PORT, false));
-        assert!(host_allowed("127.0.0.1:5173", BIND_PORT, false));
-        assert!(host_allowed("localhost:4173", BIND_PORT, false));
-        assert!(host_allowed("127.0.0.1", BIND_PORT, false));
-        assert!(!host_allowed("127.0.0.1:18765", BIND_PORT, false));
-        assert!(!host_allowed("localhost:18765", BIND_PORT, false));
-        assert!(origin_allowed("http://127.0.0.1:8765", BIND_PORT, false));
-        assert!(origin_allowed("http://localhost:5173", BIND_PORT, false));
-        assert!(!origin_allowed("http://127.0.0.1:18765", BIND_PORT, false));
+        assert!(host_allowed("127.0.0.1:8765", BIND_PORT, false, no_extra()));
+        assert!(host_allowed("localhost:8765", BIND_PORT, false, no_extra()));
+        assert!(host_allowed("127.0.0.1:5173", BIND_PORT, false, no_extra()));
+        assert!(host_allowed("localhost:4173", BIND_PORT, false, no_extra()));
+        assert!(host_allowed("127.0.0.1", BIND_PORT, false, no_extra()));
+        assert!(!host_allowed(
+            "127.0.0.1:18765",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
+        assert!(!host_allowed(
+            "localhost:18765",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
+        assert!(origin_allowed(
+            "http://127.0.0.1:8765",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
+        assert!(origin_allowed(
+            "http://localhost:5173",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
+        assert!(!origin_allowed(
+            "http://127.0.0.1:18765",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
     }
 
     #[test]
     fn default_mode_rejects_non_loopback_hosts() {
-        assert!(!host_allowed("evil.com", BIND_PORT, false));
-        assert!(!host_allowed("evil.com:8765", BIND_PORT, false));
-        assert!(!host_allowed("192.168.1.10:8765", BIND_PORT, false));
-        assert!(!host_allowed("0.0.0.0:8765", BIND_PORT, false));
-        assert!(!origin_allowed("http://evil.com:8765", BIND_PORT, false));
-        assert!(!origin_allowed("https://127.0.0.1:8765", BIND_PORT, false));
+        assert!(!host_allowed("evil.com", BIND_PORT, false, no_extra()));
+        assert!(!host_allowed("evil.com:8765", BIND_PORT, false, no_extra()));
+        assert!(!host_allowed(
+            "192.168.1.10:8765",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
+        assert!(!host_allowed(
+            "192.168.50.221:8765",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
+        assert!(!host_allowed("n100:8765", BIND_PORT, false, no_extra()));
+        assert!(!host_allowed("0.0.0.0:8765", BIND_PORT, false, no_extra()));
+        assert!(!origin_allowed(
+            "http://evil.com:8765",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
+        assert!(!origin_allowed(
+            "http://192.168.50.221:8765",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
+        assert!(!origin_allowed(
+            "https://127.0.0.1:8765",
+            BIND_PORT,
+            false,
+            no_extra()
+        ));
     }
 
     #[test]
     fn any_loopback_port_mode_accepts_ssh_tunnel_ports() {
-        assert!(host_allowed("127.0.0.1:18765", BIND_PORT, true));
-        assert!(host_allowed("localhost:18765", BIND_PORT, true));
-        assert!(host_allowed("127.0.0.1:8765", BIND_PORT, true));
-        assert!(host_allowed("localhost", BIND_PORT, true));
-        assert!(origin_allowed("http://127.0.0.1:18765", BIND_PORT, true));
-        assert!(origin_allowed("http://localhost:9999", BIND_PORT, true));
+        assert!(host_allowed("127.0.0.1:18765", BIND_PORT, true, no_extra()));
+        assert!(host_allowed("localhost:18765", BIND_PORT, true, no_extra()));
+        assert!(host_allowed("127.0.0.1:8765", BIND_PORT, true, no_extra()));
+        assert!(host_allowed("localhost", BIND_PORT, true, no_extra()));
+        assert!(origin_allowed(
+            "http://127.0.0.1:18765",
+            BIND_PORT,
+            true,
+            no_extra()
+        ));
+        assert!(origin_allowed(
+            "http://localhost:9999",
+            BIND_PORT,
+            true,
+            no_extra()
+        ));
     }
 
     #[test]
     fn any_loopback_port_mode_still_rejects_non_loopback_hosts() {
-        assert!(!host_allowed("evil.com", BIND_PORT, true));
-        assert!(!host_allowed("evil.com:18765", BIND_PORT, true));
-        assert!(!host_allowed("192.168.1.10:18765", BIND_PORT, true));
-        assert!(!host_allowed("0.0.0.0:8765", BIND_PORT, true));
+        assert!(!host_allowed("evil.com", BIND_PORT, true, no_extra()));
+        assert!(!host_allowed("evil.com:18765", BIND_PORT, true, no_extra()));
+        assert!(!host_allowed(
+            "192.168.1.10:18765",
+            BIND_PORT,
+            true,
+            no_extra()
+        ));
+        assert!(!host_allowed(
+            "192.168.50.221:8765",
+            BIND_PORT,
+            true,
+            no_extra()
+        ));
+        assert!(!host_allowed("0.0.0.0:8765", BIND_PORT, true, no_extra()));
         assert!(!host_allowed(
             "bill-bridge.bill-bridge.svc:8765",
             BIND_PORT,
-            true
+            true,
+            no_extra()
         ));
-        assert!(!origin_allowed("http://evil.com:18765", BIND_PORT, true));
-        assert!(!origin_allowed("http://10.0.0.8:18765", BIND_PORT, true));
-        assert!(!origin_allowed("https://127.0.0.1:18765", BIND_PORT, true));
-        assert!(!origin_allowed("https://localhost:18765", BIND_PORT, true));
+        assert!(!origin_allowed(
+            "http://evil.com:18765",
+            BIND_PORT,
+            true,
+            no_extra()
+        ));
+        assert!(!origin_allowed(
+            "http://10.0.0.8:18765",
+            BIND_PORT,
+            true,
+            no_extra()
+        ));
+        assert!(!origin_allowed(
+            "https://127.0.0.1:18765",
+            BIND_PORT,
+            true,
+            no_extra()
+        ));
+        assert!(!origin_allowed(
+            "https://localhost:18765",
+            BIND_PORT,
+            true,
+            no_extra()
+        ));
+    }
+
+    #[test]
+    fn extra_allowed_hosts_accept_lan_names_and_reject_unrelated_hosts() {
+        let extra = extra_hosts();
+        assert!(host_allowed(
+            "192.168.50.221:8765",
+            BIND_PORT,
+            false,
+            &extra
+        ));
+        assert!(host_allowed("n100:8765", BIND_PORT, false, &extra));
+        assert!(host_allowed("N100:8765", BIND_PORT, false, &extra));
+        assert!(host_allowed("192.168.50.221", BIND_PORT, false, &extra));
+        assert!(host_allowed("n100:5173", BIND_PORT, false, &extra));
+        assert!(!host_allowed(
+            "192.168.50.221:18765",
+            BIND_PORT,
+            false,
+            &extra
+        ));
+        assert!(!host_allowed("evil.example.com", BIND_PORT, false, &extra));
+        assert!(!host_allowed(
+            "evil.example.com:8765",
+            BIND_PORT,
+            false,
+            &extra
+        ));
+        assert!(origin_allowed(
+            "http://192.168.50.221:8765",
+            BIND_PORT,
+            false,
+            &extra
+        ));
+        assert!(origin_allowed("http://n100:8765", BIND_PORT, false, &extra));
+        assert!(!origin_allowed(
+            "http://evil.example.com:8765",
+            BIND_PORT,
+            false,
+            &extra
+        ));
+        assert!(!origin_allowed(
+            "https://192.168.50.221:8765",
+            BIND_PORT,
+            false,
+            &extra
+        ));
+    }
+
+    #[test]
+    fn extra_allowed_hosts_follow_any_port_flag() {
+        let extra = extra_hosts();
+        assert!(host_allowed(
+            "192.168.50.221:18765",
+            BIND_PORT,
+            true,
+            &extra
+        ));
+        assert!(host_allowed("n100:9999", BIND_PORT, true, &extra));
+        assert!(origin_allowed(
+            "http://192.168.50.221:18765",
+            BIND_PORT,
+            true,
+            &extra
+        ));
+        assert!(!host_allowed(
+            "evil.example.com:18765",
+            BIND_PORT,
+            true,
+            &extra
+        ));
+    }
+
+    #[test]
+    fn parse_allowed_host_accepts_hostname_and_ipv4() {
+        assert_eq!(
+            parse_allowed_host("192.168.50.221").unwrap(),
+            "192.168.50.221"
+        );
+        assert_eq!(parse_allowed_host("n100").unwrap(), "n100");
+        assert_eq!(parse_allowed_host("n100.local").unwrap(), "n100.local");
+    }
+
+    #[test]
+    fn parse_allowed_host_rejects_scheme_path_whitespace_and_port() {
+        assert!(parse_allowed_host("http://192.168.50.221").is_err());
+        assert!(parse_allowed_host("192.168.50.221/ui").is_err());
+        assert!(parse_allowed_host("192.168.50.221 ").is_err());
+        assert!(parse_allowed_host(" n100").is_err());
+        assert!(parse_allowed_host("n100:8765").is_err());
+        assert!(parse_allowed_host("").is_err());
     }
 }
