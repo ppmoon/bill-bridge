@@ -44,6 +44,10 @@ uuid = { version = "1", features = ["serde", "v4"] }
 zeroize = { version = "1", features = ["derive"] }
 proptest = "1"
 wiremock = "0.6"
+encoding_rs = "0.8"
+aho-corasick = "1"
+png = "0.17"
+regex = "1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
