@@ -140,6 +140,11 @@ name = "bill-playbook"
 version = "0.1.0"
 dependencies = [
  "bill-domain",
+ "proptest",
+ "serde",
+ "thiserror",
+ "ts-rs",
+ "uuid",
 ]
 
 [[package]]
