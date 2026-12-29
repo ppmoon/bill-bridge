@@ -26,6 +26,10 @@ impl WorkbenchStore {
         self.inner.lock().await.remove(&session_id);
     }
 
+    pub async fn clear(&self) {
+        self.inner.lock().await.clear();
+    }
+
     pub async fn insert_ledger(
         &self,
         session_id: SessionId,

@@ -6,6 +6,8 @@ mod documents;
 mod dto;
 mod error;
 mod security;
+mod serve;
+mod spa;
 mod workbench;
 
 use std::time::Duration;
@@ -39,7 +41,9 @@ pub use dto::{
     TextRedactionPolicyDto, UndoRedoRequestDto, WorkspaceGateStatusDto,
 };
 pub use error::{ApiError, ApiErrorBody, ApiErrorEnvelope};
-pub use security::{generate_api_token, MAX_BODY_BYTES, TOKEN_HEADER};
+pub use security::{generate_api_token, CONTENT_SECURITY_POLICY, MAX_BODY_BYTES, TOKEN_HEADER};
+pub use serve::{bind_loopback, run_until_shutdown, serve_listener, ServeOptions};
+pub use spa::spa_assets_embedded;
 pub use workbench::WorkbenchStore;
 
 /// Loopback-only bind host. Non-loopback addresses are rejected.
@@ -61,9 +65,13 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(api_token: String) -> Self {
+        Self::with_bind_port(api_token, BIND_PORT)
+    }
+
+    pub fn with_bind_port(api_token: String, bind_port: u16) -> Self {
         Self {
             api_token,
-            bind_port: BIND_PORT,
+            bind_port,
             max_body_bytes: MAX_BODY_BYTES,
             runtime: RuntimeHandle::new().expect("egress guard"),
             workbench: WorkbenchStore::new(),
@@ -151,6 +159,7 @@ pub fn app_with_state(state: AppState) -> Router {
             post(documents::extract_document),
         )
         .route("/api/v1/dates/parse", post(parse_date))
+        .fallback(spa::spa_handler)
         .layer(DefaultBodyLimit::max(max_body))
         .layer(middleware::from_fn(security::payload_too_large_middleware))
         .layer(middleware::from_fn_with_state(
@@ -158,6 +167,7 @@ pub fn app_with_state(state: AppState) -> Router {
             security::security_middleware,
         ))
         .layer(middleware::from_fn(security::cache_control_middleware))
+        .layer(middleware::from_fn(security::csp_middleware))
         .with_state(state)
 }
 
@@ -463,6 +473,15 @@ pub(crate) fn map_json_rejection(err: &JsonRejection) -> ApiError {
 
 pub fn bind_addr() -> std::net::SocketAddr {
     std::net::SocketAddr::from(([127, 0, 0, 1], BIND_PORT))
+}
+
+impl AppState {
+    /// Drop every in-memory session and zeroize sensitive buffers on process shutdown.
+    pub async fn shutdown_and_zeroize(&self) {
+        self.runtime.store.clear().await;
+        self.documents.clear().await;
+        self.workbench.clear().await;
+    }
 }
 
 /// Force the access-layer crate to link every library crate in the workspace DAG.

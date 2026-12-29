@@ -10,6 +10,8 @@ use crate::AppState;
 
 pub const TOKEN_HEADER: &str = "x-billbridge-token";
 pub const MAX_BODY_BYTES: usize = 50 * 1024 * 1024;
+/// Strict local SPA policy. `worker-src` / `wasm-unsafe-eval` keep the bundled PDF.js worker local.
+pub const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
 pub async fn security_middleware(
     State(state): State<AppState>,
@@ -33,6 +35,15 @@ pub async fn security_middleware(
         }
     }
     next.run(request).await
+}
+
+pub async fn csp_middleware(request: Request<Body>, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    response.headers_mut().insert(
+        header::CONTENT_SECURITY_POLICY,
+        header::HeaderValue::from_static(CONTENT_SECURITY_POLICY),
+    );
+    response
 }
 
 pub async fn cache_control_middleware(request: Request<Body>, next: Next) -> Response {

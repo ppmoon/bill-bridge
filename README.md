@@ -31,6 +31,52 @@ BillBridge 是本地优先的个人账单脱敏、统一对账与财务分析工
 - **Rust 后端**：本地解析、脱敏、整数分对账、Playbook 与导出。
 - **React + TypeScript 前端 SPA**：导入、预览、对账审核台与分析界面。
 
+## 本地运行单二进制
+
+先构建前端静态资源，再编译并启动只监听 `127.0.0.1` 的本地进程。`bill-cli` 会把 `frontend/dist` 打进二进制，启动时生成一次性会话令牌并注入页面。
+
+```bash
+cd frontend && npm ci && npm run build
+cd ../backend && cargo run -p bill-cli -- --port 8765
+```
+
+无头 / CI 环境可加 `--no-open`。`--port 0` 会让系统分配空闲端口，进程会在 stdout 打印 `http://127.0.0.1:<port>`。`Ctrl+C` 会优雅退出并清空内存会话。
+
+开发模式仍可分别启动后端与 Vite：
+
+```bash
+cd backend && cargo run -p bill-server
+cd frontend && npm run dev
+```
+
+## 本地运行 6 项 CI 门禁
+
+```bash
+# 1. rust-lint-security
+cd backend && cargo fmt --all -- --check
+cd backend && cargo clippy --workspace --all-targets -- -D warnings
+cd backend && cargo deny check advisories licenses bans sources
+
+# 2. rust-test-proptest
+cd backend && PROPTEST_CASES=1000 cargo test --workspace --locked
+
+# 3. contract-sync-check
+cd backend && cargo test -p bill-server export_ts_bindings --locked
+git diff --exit-code frontend/src/shared/types/generated.ts
+
+# 4. frontend-lint-unit
+cd frontend && npm ci && npm run lint && npm run typecheck && npm run test:unit && npm audit --audit-level=high
+
+# 5. static-privacy-audit
+# 与 .github/workflows/ci.yml 中 static-privacy-audit 作业相同的源码扫描
+
+# 6. e2e-playwright
+cd frontend && npm ci && npm run build
+cd backend && cargo build --release -p bill-cli --locked
+cd frontend && npx playwright install --with-deps chromium && BILL_BRIDGE_BIN=../backend/target/release/bill-cli npm run test:e2e
+```
+
+
 ## 研发设计路线图
 
 按 6 步工程设计流程推进。产品需求与 6 份工程设计文档均已完成；跨文档阻塞项 `BLK-01`～`BLK-05` 已在设计基线中关闭。

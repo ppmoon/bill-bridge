@@ -182,11 +182,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
         if: steps.frontend.outputs.present == 'true'
         working-directory: frontend
-      - run: cargo build --release -p bill-server --locked
+      - run: cargo build --release -p bill-cli --locked
         if: steps.frontend.outputs.present == 'true'
         working-directory: backend
       - run: npx playwright test
         if: steps.frontend.outputs.present == 'true'
         working-directory: frontend
         env:
-          BILL_BRIDGE_BIN: ../backend/target/release/bill-server
+          BILL_BRIDGE_BIN: ../backend/target/release/bill-cli
