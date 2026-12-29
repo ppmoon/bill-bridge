@@ -42,6 +42,32 @@ cd ../backend && cargo run -p bill-cli -- --port 8765
 
 无头 / CI 环境可加 `--no-open`。`--port 0` 会让系统分配空闲端口，进程会在 stdout 打印 `http://127.0.0.1:<port>`。`Ctrl+C` 会优雅退出并清空内存会话。
 
+默认仍只监听 `127.0.0.1`。容器 / k3s 场景可显式传入 `--bind` 与 `--allow-any-loopback-port`：
+
+```bash
+bill-cli --bind 0.0.0.0 --port 8765 --no-open --allow-any-loopback-port
+```
+
+`--allow-any-loopback-port` 只放宽 loopback 的端口匹配，`Host` / `Origin` 仍必须是 `127.0.0.1` 或 `localhost`。
+
+## k3s 部署与 SSH 隧道访问
+
+在构建机（例如 n150）构建镜像并导入 n100 的 k3s 后，用 SSH 隧道访问本机回环地址。服务只接受 `Host` 为 `127.0.0.1` / `localhost` 的请求，因此浏览器应打开隧道后的本地 URL，而不是集群 Service 名。
+
+```bash
+# 构建机
+docker build -t localhost/bill-bridge:v1 .
+docker save localhost/bill-bridge:v1 | ssh n100 sudo k3s ctr images import -
+
+# n100
+kubectl apply -f deploy/k3s/bill-bridge.yaml
+
+# 访问机：本地端口可与 8765 不同
+ssh -L 18765:127.0.0.1:8765 n100
+```
+
+然后打开 `http://127.0.0.1:18765`。清单把 Pod 的 `hostPort` 绑在节点 `127.0.0.1:8765`，因此隧道目标使用 n100 的回环地址。
+
 开发模式仍可分别启动后端与 Vite：
 
 ```bash

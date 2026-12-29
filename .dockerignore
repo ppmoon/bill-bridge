@@ -1,0 +1,17 @@
+.git
+.github
+.gitignore
+**/.DS_Store
+**/target
+backend/target
+frontend/node_modules
+frontend/dist
+frontend/coverage
+frontend/playwright-report
+frontend/test-results
+docs
+**/*.md
+uploads
+local-samples
+samples/private
+data/statements

@@ -1,19 +1,31 @@
+use std::net::{IpAddr, Ipv4Addr};
 use std::process::Command;
 
-use bill_server::{bind_loopback, serve_listener, spa_assets_embedded, BIND_HOST};
+use bill_server::{
+    bind_listener, serve_listener, serve_listener_with_options, spa_assets_embedded, ServeOptions,
+    BIND_HOST,
+};
 use clap::Parser;
 
-/// Local BillBridge workbench. Binds only to 127.0.0.1 and keeps every session in RAM.
+/// Local BillBridge workbench. Binds only to 127.0.0.1 unless `--bind` is set, and keeps every session in RAM.
 #[derive(Debug, Parser)]
 #[command(name = "bill-cli", about = "Start the local BillBridge workbench")]
 struct Args {
-    /// TCP port on 127.0.0.1. `0` asks the OS for an ephemeral port.
+    /// TCP port. `0` asks the OS for an ephemeral port.
     #[arg(long, default_value_t = 0)]
     port: u16,
+
+    /// Bind address. Defaults to 127.0.0.1. Use 0.0.0.0 only inside a container or k3s Pod.
+    #[arg(long, default_value_t = IpAddr::V4(Ipv4Addr::LOCALHOST))]
+    bind: IpAddr,
 
     /// Do not open a browser window (headless / CI).
     #[arg(long)]
     no_open: bool,
+
+    /// Allow any TCP port on loopback Host/Origin headers (SSH tunnels with a remapped local port).
+    #[arg(long)]
+    allow_any_loopback_port: bool,
 }
 
 #[tokio::main]
@@ -25,10 +37,10 @@ async fn main() {
         );
     }
 
-    let listener = match bind_loopback(args.port).await {
+    let listener = match bind_listener(args.bind, args.port).await {
         Ok(listener) => listener,
         Err(err) => {
-            eprintln!("failed to bind {BIND_HOST}:{}: {err}", args.port);
+            eprintln!("failed to bind {}:{}: {err}", args.bind, args.port);
             std::process::exit(1);
         }
     };
@@ -45,7 +57,24 @@ async fn main() {
         open_local_browser(&url);
     }
 
-    if let Err(err) = serve_listener(listener).await {
+    let serve_result = if args.bind.is_loopback()
+        && args.bind == IpAddr::V4(Ipv4Addr::LOCALHOST)
+        && !args.allow_any_loopback_port
+    {
+        serve_listener(listener).await
+    } else {
+        serve_listener_with_options(
+            listener,
+            ServeOptions {
+                bind: args.bind,
+                port: local_addr.port(),
+                allow_any_loopback_port: args.allow_any_loopback_port,
+            },
+        )
+        .await
+    };
+
+    if let Err(err) = serve_result {
         eprintln!("bill-cli failed: {err}");
         std::process::exit(1);
     }

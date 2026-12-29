@@ -18,10 +18,19 @@ pub async fn security_middleware(
     request: Request<Body>,
     next: Next,
 ) -> Response {
-    if let Err(err) = check_host(request.headers(), state.bind_port) {
+    if let Err(err) = check_host(
+        request.headers(),
+        state.bind_port,
+        state.allow_any_loopback_port,
+    ) {
         return err.into_response();
     }
-    if let Err(err) = check_origin(request.method(), request.headers(), state.bind_port) {
+    if let Err(err) = check_origin(
+        request.method(),
+        request.headers(),
+        state.bind_port,
+        state.allow_any_loopback_port,
+    ) {
         return err.into_response();
     }
     if request.uri().path().starts_with("/api/v1") {
@@ -72,26 +81,35 @@ pub async fn payload_too_large_middleware(request: Request<Body>, next: Next) ->
     response
 }
 
-fn check_host(headers: &HeaderMap, bind_port: u16) -> Result<(), ApiError> {
+fn check_host(
+    headers: &HeaderMap,
+    bind_port: u16,
+    allow_any_loopback_port: bool,
+) -> Result<(), ApiError> {
     let host = headers
         .get(header::HOST)
         .and_then(|v| v.to_str().ok())
         .ok_or_else(ApiError::forbidden_origin)?;
-    if host_allowed(host, bind_port) {
+    if host_allowed(host, bind_port, allow_any_loopback_port) {
         Ok(())
     } else {
         Err(ApiError::forbidden_origin())
     }
 }
 
-fn check_origin(method: &Method, headers: &HeaderMap, bind_port: u16) -> Result<(), ApiError> {
+fn check_origin(
+    method: &Method,
+    headers: &HeaderMap,
+    bind_port: u16,
+    allow_any_loopback_port: bool,
+) -> Result<(), ApiError> {
     let mutating = matches!(
         *method,
         Method::POST | Method::PUT | Method::PATCH | Method::DELETE
     );
     match headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
         Some(origin) => {
-            if origin_allowed(origin, bind_port) {
+            if origin_allowed(origin, bind_port, allow_any_loopback_port) {
                 Ok(())
             } else {
                 Err(ApiError::forbidden_origin())
@@ -121,20 +139,20 @@ fn tokens_equal(provided: &str, expected: &str) -> bool {
     provided.as_bytes().ct_eq(expected.as_bytes()).into()
 }
 
-fn host_allowed(host: &str, bind_port: u16) -> bool {
+fn host_allowed(host: &str, bind_port: u16, allow_any_loopback_port: bool) -> bool {
     let host = host.trim();
-    matches_loopback_host(host, bind_port)
+    matches_loopback_host(host, bind_port, allow_any_loopback_port)
 }
 
-fn origin_allowed(origin: &str, bind_port: u16) -> bool {
+fn origin_allowed(origin: &str, bind_port: u16, allow_any_loopback_port: bool) -> bool {
     let origin = origin.trim();
     let Some(rest) = origin.strip_prefix("http://") else {
         return false;
     };
-    matches_loopback_host(rest, bind_port)
+    matches_loopback_host(rest, bind_port, allow_any_loopback_port)
 }
 
-fn matches_loopback_host(value: &str, bind_port: u16) -> bool {
+fn matches_loopback_host(value: &str, bind_port: u16, allow_any_loopback_port: bool) -> bool {
     let (name, port) = split_host_port(value);
     let name_ok = name.eq_ignore_ascii_case("127.0.0.1") || name.eq_ignore_ascii_case("localhost");
     if !name_ok {
@@ -142,6 +160,7 @@ fn matches_loopback_host(value: &str, bind_port: u16) -> bool {
     }
     match port {
         None => true,
+        Some(_) if allow_any_loopback_port => true,
         Some(p) => p == bind_port || p == 5173 || p == 4173,
     }
 }
@@ -168,4 +187,62 @@ pub fn generate_api_token() -> String {
     let mut bytes = [0u8; 32];
     getrandom::getrandom(&mut bytes).expect("os rng for 256-bit local token");
     hex::encode(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{host_allowed, origin_allowed};
+
+    const BIND_PORT: u16 = 8765;
+
+    #[test]
+    fn default_mode_accepts_bind_and_dev_ports_only() {
+        assert!(host_allowed("127.0.0.1:8765", BIND_PORT, false));
+        assert!(host_allowed("localhost:8765", BIND_PORT, false));
+        assert!(host_allowed("127.0.0.1:5173", BIND_PORT, false));
+        assert!(host_allowed("localhost:4173", BIND_PORT, false));
+        assert!(host_allowed("127.0.0.1", BIND_PORT, false));
+        assert!(!host_allowed("127.0.0.1:18765", BIND_PORT, false));
+        assert!(!host_allowed("localhost:18765", BIND_PORT, false));
+        assert!(origin_allowed("http://127.0.0.1:8765", BIND_PORT, false));
+        assert!(origin_allowed("http://localhost:5173", BIND_PORT, false));
+        assert!(!origin_allowed("http://127.0.0.1:18765", BIND_PORT, false));
+    }
+
+    #[test]
+    fn default_mode_rejects_non_loopback_hosts() {
+        assert!(!host_allowed("evil.com", BIND_PORT, false));
+        assert!(!host_allowed("evil.com:8765", BIND_PORT, false));
+        assert!(!host_allowed("192.168.1.10:8765", BIND_PORT, false));
+        assert!(!host_allowed("0.0.0.0:8765", BIND_PORT, false));
+        assert!(!origin_allowed("http://evil.com:8765", BIND_PORT, false));
+        assert!(!origin_allowed("https://127.0.0.1:8765", BIND_PORT, false));
+    }
+
+    #[test]
+    fn any_loopback_port_mode_accepts_ssh_tunnel_ports() {
+        assert!(host_allowed("127.0.0.1:18765", BIND_PORT, true));
+        assert!(host_allowed("localhost:18765", BIND_PORT, true));
+        assert!(host_allowed("127.0.0.1:8765", BIND_PORT, true));
+        assert!(host_allowed("localhost", BIND_PORT, true));
+        assert!(origin_allowed("http://127.0.0.1:18765", BIND_PORT, true));
+        assert!(origin_allowed("http://localhost:9999", BIND_PORT, true));
+    }
+
+    #[test]
+    fn any_loopback_port_mode_still_rejects_non_loopback_hosts() {
+        assert!(!host_allowed("evil.com", BIND_PORT, true));
+        assert!(!host_allowed("evil.com:18765", BIND_PORT, true));
+        assert!(!host_allowed("192.168.1.10:18765", BIND_PORT, true));
+        assert!(!host_allowed("0.0.0.0:8765", BIND_PORT, true));
+        assert!(!host_allowed(
+            "bill-bridge.bill-bridge.svc:8765",
+            BIND_PORT,
+            true
+        ));
+        assert!(!origin_allowed("http://evil.com:18765", BIND_PORT, true));
+        assert!(!origin_allowed("http://10.0.0.8:18765", BIND_PORT, true));
+        assert!(!origin_allowed("https://127.0.0.1:18765", BIND_PORT, true));
+        assert!(!origin_allowed("https://localhost:18765", BIND_PORT, true));
+    }
 }
