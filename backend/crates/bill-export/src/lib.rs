@@ -7,44 +7,60 @@
 )]
 #![forbid(unsafe_code)]
 
+mod csv;
+mod date_util;
+mod error;
+mod gate;
+mod hash;
+mod money_fmt;
+mod types;
+
 pub(crate) mod renderer;
 
-use bill_domain::CurrencyCode;
+pub use error::ExportError;
+pub use types::{
+    BeancountAccountMapping, ExportArtifact, ExportBlockedDetails, ExportId, ExportRequest,
+    ExportTargetFormat, GateDecision,
+};
 
-/// Gate decision placeholder for M0a. Full `ExportGate` lands in M3b.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GateDecision {
-    Allowed,
-    BlockedByMismatch,
-}
+use uuid::Uuid;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExportPlaceholder {
-    pub decision: GateDecision,
-    pub payload: Vec<u8>,
-}
+use crate::gate::evaluate_gate;
+use crate::hash::sha256_hex;
+use crate::types::GateDecision as Decision;
 
 /// Sole public export entry. Callers cannot invoke renderer modules directly.
-pub fn export_with_gate(blocked_by_mismatch: bool) -> Result<ExportPlaceholder, GateDecision> {
-    if blocked_by_mismatch {
-        return Err(GateDecision::BlockedByMismatch);
-    }
-    let _ = CurrencyCode::CNY;
-    Ok(ExportPlaceholder {
-        decision: GateDecision::Allowed,
-        payload: renderer::render_placeholder(),
+pub fn export_with_gate(request: ExportRequest) -> Result<ExportArtifact, ExportError> {
+    let outcome = evaluate_gate(&request.ledgers, request.force_ack.as_ref())?;
+    let verified_balance_assertions = matches!(outcome.decision, Decision::AllowedVerified);
+    let payload = renderer::render(
+        request.target_format,
+        &request.ledgers,
+        outcome.warning_header.as_deref(),
+        request.beancount_mapping.as_ref(),
+        verified_balance_assertions,
+    )?;
+    let payload_sha256 = sha256_hex(payload.as_bytes());
+    let filename = format!(
+        "billbridge-{}.{}",
+        request.target_format.as_str(),
+        request.target_format.file_extension()
+    );
+    Ok(ExportArtifact {
+        id: Uuid::new_v4(),
+        session_id: request.session_id,
+        target_format: request.target_format,
+        source_statement_ids: request.ledgers.iter().map(|ledger| ledger.id).collect(),
+        gate_decision: outcome.decision,
+        filename,
+        warning_header: outcome.warning_header,
+        payload_sha256,
+        payload_text: payload,
+        created_at_utc: request.created_at_utc,
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn gate_blocks_mismatch_and_allows_clean_export() {
-        assert_eq!(export_with_gate(true), Err(GateDecision::BlockedByMismatch));
-        let artifact = export_with_gate(false).expect("allowed");
-        assert_eq!(artifact.decision, GateDecision::Allowed);
-        assert!(!artifact.payload.is_empty());
-    }
+/// Workspace wiring probe used by `bill-server`.
+pub fn crate_ready() -> bool {
+    true
 }

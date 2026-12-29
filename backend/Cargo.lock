@@ -126,6 +126,12 @@ name = "bill-export"
 version = "0.1.0"
 dependencies = [
  "bill-domain",
+ "hex",
+ "serde",
+ "sha2",
+ "thiserror",
+ "ts-rs",
+ "uuid",
 ]
 
 [[package]]

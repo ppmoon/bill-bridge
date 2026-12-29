@@ -259,6 +259,62 @@ export interface CustomPlaybookResultDto {
   notes: Array<string>;
 }
 
+export interface LedgerSummaryDto {
+  id: string;
+  display_name: string;
+  revision: number;
+  status: VerificationStatus;
+  currency: CurrencyCode;
+}
+
+export interface LedgerListDto {
+  ledgers: Array<LedgerSummaryDto>;
+}
+
+export type WorkspaceGateStatusDto = { "kind": "all_verified" } | { "kind": "has_unverifiable_only", unverifiable_statement_ids: Array<string>, } | { "kind": "blocked_by_mismatch", mismatched: Array<MismatchedStatementSummary>, unverifiable_statement_ids: Array<string>, };
+
+export interface LedgerCommandRequestDto {
+  expected_revision: number;
+  command: LedgerCommand;
+}
+
+export interface UndoRedoRequestDto {
+  expected_revision: number;
+}
+
+export interface LedgerCommandResponseDto {
+  revision: number;
+  updated_rows: Array<TransactionRowDto>;
+  removed_row_ids: Array<string>;
+  report: ReconciliationReportDto;
+  gate_status: WorkspaceGateStatusDto;
+  ledger: StatementLedgerDto;
+}
+
+export type PlaybookRunRequestDto = { scope: AnalysisScopeDto | null, };
+
+export interface PlaybookRunResponseDto {
+  trust: DataTrustSummaryDto;
+  playbook1: Playbook1ResultDto;
+  playbook2: Playbook2ResultDto;
+  playbook3: Playbook3ResultDto;
+  internal_transfers: Array<InternalTransferPairDto>;
+}
+
+export type ExportTargetFormat = "standard_csv" | "actual_budget_csv" | "firefly_iii_csv" | "ofx" | "beancount";
+
+export type GateDecisionDto = { "kind": "allowed_verified" } | { "kind": "allowed_unverifiable_with_notice", unverifiable_statement_ids: Array<string>, } | { "kind": "force_allowed_with_mismatch_warning", ack: ForceExportAcknowledgment, };
+
+export type BeancountAccountMappingDto = { asset_accounts: Record<string, string>, expense_accounts: { [key in string]?: string }, income_accounts: { [key in string]?: string }, default_expense_account: string, default_income_account: string, };
+
+export type ExportArtifactDto = { id: string, session_id: string, target_format: ExportTargetFormat, source_statement_ids: Array<string>, gate_decision: GateDecisionDto, filename: string, warning_header: string | null, payload_sha256: string, payload_text: string, created_at_utc: string, };
+
+export interface ExportBlockedDetailsDto {
+  mismatched: Array<MismatchedStatementSummary>;
+}
+
+export type ExportRequestDto = { statement_ids: Array<string>, target_format: ExportTargetFormat, force_export_acknowledgment: ForceExportAcknowledgment | null, beancount_mapping: BeancountAccountMappingDto | null, };
+
 /** Derived from `CurrencyCode::minor_unit_scale()`. Frontend formatting reads only this map. */
 export const CURRENCY_SCALE_MAP: Record<CurrencyCode, 0 | 2 | 3> = {
   CNY: 2,

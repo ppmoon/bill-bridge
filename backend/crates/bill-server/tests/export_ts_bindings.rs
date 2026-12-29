@@ -12,6 +12,9 @@ use bill_domain::{
     RootCauseHint, RowAuditStatus, RowOrigin, SignFlipDiagnosis, SourceAnchor, StatementLedger,
     StatementMetadata, TransactionRow, VerificationStatus, CURRENCY_SCALE_MAP,
 };
+use bill_export::{
+    BeancountAccountMapping, ExportArtifact, ExportBlockedDetails, ExportTargetFormat, GateDecision,
+};
 use bill_playbook::{
     AnalysisScope, AnomalyFinding, AnomalyKind, CategoryMetric, CurrencyRollup,
     CustomPlaybookResult, DataTrustSummary, InternalTransferPair, MergedLedgerView, MergedViewRow,
@@ -20,7 +23,12 @@ use bill_playbook::{
     RecurringSubscriptionItem, RefundKind, RefundPair, RowRef, TransferPairStatus,
 };
 use bill_runtime::ProviderConsentToken;
-use bill_server::{ApiErrorBody, ApiErrorEnvelope, SessionCreatedDto, SessionOverviewDto};
+use bill_server::{
+    ApiErrorBody, ApiErrorEnvelope, ExportRequestDto, LedgerCommandRequestDto,
+    LedgerCommandResponseDto, LedgerListDto, LedgerSummaryDto, PlaybookRunRequestDto,
+    PlaybookRunResponseDto, SessionCreatedDto, SessionOverviewDto, UndoRedoRequestDto,
+    WorkspaceGateStatusDto,
+};
 use ts_rs::TS;
 
 fn generated_ts_path() -> PathBuf {
@@ -159,6 +167,20 @@ fn render_bindings() -> String {
         CurrencyRollup::decl(),
         MergedLedgerView::decl(),
         CustomPlaybookResult::decl(),
+        LedgerSummaryDto::decl(),
+        LedgerListDto::decl(),
+        WorkspaceGateStatusDto::decl(),
+        LedgerCommandRequestDto::decl(),
+        UndoRedoRequestDto::decl(),
+        LedgerCommandResponseDto::decl(),
+        PlaybookRunRequestDto::decl(),
+        PlaybookRunResponseDto::decl(),
+        ExportTargetFormat::decl(),
+        GateDecision::decl(),
+        BeancountAccountMapping::decl(),
+        ExportArtifact::decl(),
+        ExportBlockedDetails::decl(),
+        ExportRequestDto::decl(),
     ];
 
     // Contract-sync is driven by ts-rs output, not a handwritten second schema.
@@ -211,4 +233,8 @@ fn export_ts_bindings() {
     assert!(on_disk.contains("DataTrustSummaryDto"));
     assert!(on_disk.contains("Playbook1ResultDto"));
     assert!(on_disk.contains("InternalTransferPairDto"));
+    assert!(on_disk.contains("ExportArtifactDto"));
+    assert!(on_disk.contains("PlaybookRunResponseDto"));
+    assert!(on_disk.contains("LedgerCommandRequestDto"));
+    assert!(on_disk.contains("WorkspaceGateStatusDto"));
 }
