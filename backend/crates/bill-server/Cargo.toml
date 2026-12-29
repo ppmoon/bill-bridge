@@ -19,14 +19,19 @@ bill-parser = { workspace = true }
 bill-playbook = { workspace = true }
 bill-redaction = { workspace = true }
 bill-runtime = { workspace = true }
+getrandom = { workspace = true }
+hex = { workspace = true }
 http = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+subtle = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true }
 ts-rs = { workspace = true }
+uuid = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 tower = { workspace = true }
 
 [lints]

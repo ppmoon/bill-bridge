@@ -12,6 +12,8 @@ use bill_domain::{
     RootCauseHint, RowAuditStatus, RowOrigin, SignFlipDiagnosis, SourceAnchor, StatementLedger,
     StatementMetadata, TransactionRow, VerificationStatus, CURRENCY_SCALE_MAP,
 };
+use bill_runtime::ProviderConsentToken;
+use bill_server::{ApiErrorBody, ApiErrorEnvelope, SessionCreatedDto, SessionOverviewDto};
 use ts_rs::TS;
 
 fn generated_ts_path() -> PathBuf {
@@ -102,6 +104,11 @@ fn render_bindings() -> String {
         ForceExportAcknowledgment::decl(),
         LedgerCommand::decl(),
         LedgerInversePatch::decl(),
+        SessionCreatedDto::decl(),
+        SessionOverviewDto::decl(),
+        ProviderConsentToken::decl(),
+        ApiErrorBody::decl(),
+        ApiErrorEnvelope::decl(),
     ];
 
     // Contract-sync is driven by ts-rs output, not a handwritten second schema.
@@ -148,4 +155,7 @@ fn export_ts_bindings() {
     assert!(on_disk.contains("amount_minor: string"));
     assert!(!on_disk.contains("scale:"));
     assert!(on_disk.contains("UpdatePrintedBalance") || on_disk.contains("update_printed_balance"));
+    assert!(on_disk.contains("SessionCreatedDto"));
+    assert!(on_disk.contains("ProviderConsentTokenDto"));
+    assert!(on_disk.contains("ApiErrorEnvelope"));
 }

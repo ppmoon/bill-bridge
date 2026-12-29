@@ -2,39 +2,33 @@
 
 #![forbid(unsafe_code)]
 
-use bill_parser::{
-    VisionClientError, VisionClientPort, VisionExtractRequest, VisionExtractResponse,
+mod artifact;
+mod bytes;
+mod clock;
+mod consent;
+mod egress;
+mod error;
+mod session;
+mod ssrf;
+
+pub use artifact::{SanitizedArtifact, SanitizedPayload};
+pub use bytes::{ByokSecret, RawDocumentBytes, SensitiveBytes};
+pub use clock::{format_utc, parse_utc, Clock, ManualClock, SystemClock};
+pub use consent::{ProviderConsentToken, DEFAULT_CONSENT_TTL};
+pub use egress::{EgressGuard, RuntimeHandle, RuntimeVisionClient, DEFAULT_VISION_TIMEOUT};
+pub use error::RuntimeError;
+pub use session::{
+    SessionHandle, SessionRuntime, SessionStore, SourceDocument, DEFAULT_IDLE_TTL,
+    DEFAULT_MEMORY_BUDGET_BYTES, MAX_DOCUMENT_BYTES,
 };
-
-/// Holds the process-wide HTTP client. Full `EgressGuard` lands in M1b.
-pub struct RuntimeVisionClient {
-    http: reqwest::Client,
-}
-
-impl RuntimeVisionClient {
-    pub fn new() -> Result<Self, reqwest::Error> {
-        let http = reqwest::Client::builder().build()?;
-        Ok(Self { http })
-    }
-
-    pub fn http(&self) -> &reqwest::Client {
-        &self.http
-    }
-}
-
-impl VisionClientPort for RuntimeVisionClient {
-    fn complete_json(
-        &self,
-        _request: &VisionExtractRequest,
-    ) -> Result<VisionExtractResponse, VisionClientError> {
-        // M0a wires the port and the reqwest dependency; live egress is M1b/M2b.
-        let _ = &self.http;
-        Err(VisionClientError::ConsentRequired)
-    }
-}
+pub use ssrf::{assert_resolved_safe, validate_egress_url};
 
 #[cfg(test)]
 mod tests {
+    use bill_parser::{
+        VisionClientError, VisionClientPort, VisionExtractRequest, VisionExtractResponse,
+    };
+
     use super::*;
 
     #[test]
@@ -49,5 +43,8 @@ mod tests {
             client.complete_json(&request),
             Err(VisionClientError::ConsentRequired)
         );
+        let _ = VisionExtractResponse {
+            json_body: "{}".into(),
+        };
     }
 }
