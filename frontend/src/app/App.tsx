@@ -1,15 +1,14 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ExtractionStage } from "../features/extraction";
 import { providerTarget } from "../features/extraction/visionConsent";
-import { ExportPlaceholder } from "../features/export";
-import { PlaybooksPlaceholder } from "../features/playbooks";
+import { AnalyticsAndExportStage } from "../features/playbooks";
 import {
   ImportDropzone,
   RedactionCanvasStage,
   TextRedactionStage,
 } from "../features/redaction";
 import { defaultTextPolicy } from "../features/redaction/textPolicy";
-import { WorkbenchPlaceholder } from "../features/workbench";
+import { ReconciliationWorkbench } from "../features/workbench";
 import {
   createBillBridgeClient,
   isVisionFailure,
@@ -26,6 +25,7 @@ import type {
   RedactionConfirmResponseDto,
   RedactionPreviewDto,
   SourceDocumentDto,
+  StatementLedgerDto,
   TextRedactionPolicyDto,
 } from "../shared/types/generated";
 
@@ -37,6 +37,7 @@ type LocalDocument = {
   confirm: RedactionConfirmResponseDto | null;
   extract: ExtractResponseDto | null;
   ledger: LedgerSummaryDto | null;
+  redactedFrames: string[];
 };
 
 function isTextFlow(format: SourceDocumentDto["detected_format"]): boolean {
@@ -81,13 +82,34 @@ export function App() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [visionError, setVisionError] = useState<string | null>(null);
   const [showImporter, setShowImporter] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [jumpTarget, setJumpTarget] = useState<{
+    statementId: string;
+    transactionId: string;
+  } | null>(null);
 
   const selected = documents.find((item) => item.dto.document_id === selectedId) ?? null;
   const unlockedStep: WorkflowStep = documents.some((item) => item.extract !== null)
-    ? 3
+    ? 4
     : documents.some((item) => item.confirm !== null)
       ? 2
       : 1;
+  const selectedLedgerId =
+    selected?.extract?.statement_id ?? selected?.ledger?.id ?? null;
+  const api = useMemo(
+    () =>
+      createBillBridgeClient({
+        getToken: () => tokenInput.trim() || token,
+      }),
+    [token, tokenInput],
+  );
+  const pageImages = useMemo(() => {
+    const images: Record<number, string> = {};
+    selected?.redactedFrames.forEach((frame, index) => {
+      images[index] = `data:image/png;base64,${frame}`;
+    });
+    return images;
+  }, [selected]);
 
   const sidebarDocs: SidebarDocument[] = documents.map((item) => ({
     document: item.dto,
@@ -129,6 +151,7 @@ export function App() {
         confirm: null,
         extract: null,
         ledger: null,
+        redactedFrames: [],
       };
       setDocuments((prev) => [...prev, local]);
       setSelectedId(dto.document_id);
@@ -216,6 +239,7 @@ export function App() {
             ? {
                 ...item,
                 confirm,
+                redactedFrames: payload.framesBase64,
                 dto: {
                   ...item.dto,
                   status: confirm.status,
@@ -342,6 +366,25 @@ export function App() {
     }
   }
 
+  const handleLedgerChange = useCallback((ledger: StatementLedgerDto) => {
+    setDocuments((prev) =>
+      prev.map((item) =>
+        item.extract?.statement_id === ledger.id
+          ? {
+              ...item,
+              ledger: {
+                id: ledger.id,
+                display_name: ledger.metadata.display_name,
+                revision: ledger.revision,
+                status: ledger.report.status,
+                currency: ledger.metadata.currency,
+              },
+            }
+          : item,
+      ),
+    );
+  }, []);
+
   const tokenReady = tokenInput.trim().length > 0;
 
   return (
@@ -459,25 +502,55 @@ export function App() {
       ) : null}
 
       {step === 3 ? (
-        <>
-          {selected?.extract !== null && selected?.extract !== undefined ? (
-            <section className="bb-stage">
-              <h2>解析完成</h2>
-              <p>
-                已进入对账工作台准备态。账单 {selected.extract.statement_id} ·{" "}
-                {selected.extract.verification_status}
-              </p>
-            </section>
-          ) : null}
-          <WorkbenchPlaceholder />
-        </>
+        sessionId !== null && selectedLedgerId !== null ? (
+          <ReconciliationWorkbench
+            key={`${selectedLedgerId}:${jumpTarget?.transactionId ?? ""}`}
+            client={api}
+            sessionId={sessionId}
+            ledgerId={selectedLedgerId}
+            csvPreview={selected?.preview?.masked_text ?? null}
+            pageImages={pageImages}
+            drawerOpen={drawerOpen}
+            onDrawerOpenChange={setDrawerOpen}
+            jumpToRowId={
+              jumpTarget !== null && jumpTarget.statementId === selectedLedgerId
+                ? jumpTarget.transactionId
+                : null
+            }
+            onLedgerChange={handleLedgerChange}
+          />
+        ) : (
+          <section className="bb-stage">
+            <h2>对账工作台</h2>
+            <p>请先完成解析抽取，生成标准账单后再进入对账。</p>
+          </section>
+        )
       ) : null}
 
       {step === 4 ? (
-        <>
-          <PlaybooksPlaceholder />
-          <ExportPlaceholder />
-        </>
+        sessionId !== null ? (
+          <AnalyticsAndExportStage
+            client={api}
+            sessionId={sessionId}
+            onJumpToRow={(statementId, transactionId) => {
+              const doc = documents.find(
+                (item) => item.extract?.statement_id === statementId,
+              );
+              if (doc !== undefined) {
+                setSelectedId(doc.dto.document_id);
+              }
+              setJumpTarget({ statementId, transactionId });
+              setDrawerOpen(true);
+              setStep(3);
+            }}
+            onReturnToWorkbench={() => setStep(3)}
+          />
+        ) : (
+          <section className="bb-stage">
+            <h2>分析与导出</h2>
+            <p>请先导入并解析至少一张账单。</p>
+          </section>
+        )
       ) : null}
     </AppShell>
   );

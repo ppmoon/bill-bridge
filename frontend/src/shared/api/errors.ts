@@ -72,6 +72,13 @@ const USER_MESSAGES: Record<string, string> = {
   BAD_REQUEST: "请求参数无效，请检查后重试。",
   HTTP_ERROR: "本地服务返回了无法识别的错误。",
   NETWORK_ERROR: "无法连接本地 BillBridge 服务，请确认后端已在 127.0.0.1 启动。",
+  EXPORT_BLOCKED_BY_MISMATCH:
+    "所选账单尚未对平，常规导出已锁定。请返回工作台修复差额，或在二次确认后强制导出。",
+  STALE_FORCE_EXPORT_ACK:
+    "强制导出确认已过期：账单版本或差额已变化，请重新核对后再确认。",
+  UNPROCESSABLE_ENTITY: "本地服务拒绝了该操作，请检查输入后重试。",
+  CURRENCY_MISMATCH: "币种不一致，无法完成该操作。",
+  INTEGER_OVERFLOW: "整数金额超出可表示范围。",
 };
 
 export function userFacingErrorMessage(error: unknown): string {

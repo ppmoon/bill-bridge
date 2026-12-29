@@ -18,7 +18,7 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
     "noUncheckedIndexedAccess": true,
-    "types": ["node"]
+    "types": ["node", "vite/client"]
   },
   "include": ["tests", "e2e", "src/**/*.test.ts", "src/**/*.test.tsx"]
 }

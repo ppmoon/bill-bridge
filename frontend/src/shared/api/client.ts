@@ -1,11 +1,20 @@
 import type {
+  AnalysisScopeDto,
   ConsentTokenRequestDto,
   CsvColumnMapDto,
   CsvDialectDto,
+  ExportArtifactDto,
+  ExportRequestDto,
   ExtractModeDto,
   ExtractRequestDto,
   ExtractResponseDto,
+  ForceExportAcknowledgment,
+  LedgerCommand,
+  LedgerCommandRequestDto,
+  LedgerCommandResponseDto,
   LedgerListDto,
+  PlaybookRunRequestDto,
+  PlaybookRunResponseDto,
   ProviderConsentTokenDto,
   RedactionConfirmRequestDto,
   RedactionConfirmResponseDto,
@@ -14,7 +23,9 @@ import type {
   SessionCreatedDto,
   SessionOverviewDto,
   SourceDocumentDto,
+  StatementLedgerDto,
   TextRedactionPolicyDto,
+  UndoRedoRequestDto,
 } from "../types/generated";
 import {
   BillBridgeApiError,
@@ -222,6 +233,80 @@ export function createBillBridgeClient(options: BillBridgeClientOptions) {
     listLedgers(sessionId: string): Promise<LedgerListDto> {
       return requestJson<LedgerListDto>({
         path: `/sessions/${sessionId}/ledgers`,
+      });
+    },
+    getLedger(sessionId: string, ledgerId: string): Promise<StatementLedgerDto> {
+      return requestJson<StatementLedgerDto>({
+        path: `/sessions/${sessionId}/ledgers/${ledgerId}`,
+      });
+    },
+    applyLedgerCommand(
+      sessionId: string,
+      ledgerId: string,
+      expectedRevision: number,
+      command: LedgerCommand,
+    ): Promise<LedgerCommandResponseDto> {
+      const body: LedgerCommandRequestDto = {
+        expected_revision: expectedRevision,
+        command,
+      };
+      return requestJson<LedgerCommandResponseDto>({
+        method: "POST",
+        path: `/sessions/${sessionId}/ledgers/${ledgerId}/commands`,
+        body,
+      });
+    },
+    undoLedger(
+      sessionId: string,
+      ledgerId: string,
+      expectedRevision: number,
+    ): Promise<LedgerCommandResponseDto> {
+      const body: UndoRedoRequestDto = { expected_revision: expectedRevision };
+      return requestJson<LedgerCommandResponseDto>({
+        method: "POST",
+        path: `/sessions/${sessionId}/ledgers/${ledgerId}/undo`,
+        body,
+      });
+    },
+    redoLedger(
+      sessionId: string,
+      ledgerId: string,
+      expectedRevision: number,
+    ): Promise<LedgerCommandResponseDto> {
+      const body: UndoRedoRequestDto = { expected_revision: expectedRevision };
+      return requestJson<LedgerCommandResponseDto>({
+        method: "POST",
+        path: `/sessions/${sessionId}/ledgers/${ledgerId}/redo`,
+        body,
+      });
+    },
+    runPlaybooks(
+      sessionId: string,
+      scope: AnalysisScopeDto | null = null,
+    ): Promise<PlaybookRunResponseDto> {
+      const body: PlaybookRunRequestDto = { scope };
+      return requestJson<PlaybookRunResponseDto>({
+        method: "POST",
+        path: `/sessions/${sessionId}/playbooks/run`,
+        body,
+      });
+    },
+    exportLedgers(
+      sessionId: string,
+      request: ExportRequestDto,
+      forceExportAcknowledgment?: ForceExportAcknowledgment | null,
+    ): Promise<ExportArtifactDto> {
+      const body: ExportRequestDto = {
+        ...request,
+        force_export_acknowledgment:
+          forceExportAcknowledgment === undefined
+            ? request.force_export_acknowledgment
+            : forceExportAcknowledgment,
+      };
+      return requestJson<ExportArtifactDto>({
+        method: "POST",
+        path: `/sessions/${sessionId}/exports`,
+        body,
       });
     },
     uploadDocument(

@@ -147,6 +147,62 @@ describe("createBillBridgeClient", () => {
     }
   });
 
+  it("calls Stage 3/4 ledger, playbook, and export endpoints", async () => {
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+      calls.push(`${init?.method ?? "GET"} ${String(input)}`);
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+    const client = createBillBridgeClient({ getToken: () => "tok", fetchImpl });
+    await client.getLedger("sid", "lid");
+    await client.applyLedgerCommand("sid", "lid", 3, {
+      kind: "flip_direction",
+      row_id: "row-1",
+    });
+    await client.undoLedger("sid", "lid", 4);
+    await client.redoLedger("sid", "lid", 5);
+    await client.runPlaybooks("sid", null);
+    await client.exportLedgers("sid", {
+      statement_ids: ["lid"],
+      target_format: "standard_csv",
+      force_export_acknowledgment: null,
+      beancount_mapping: null,
+    });
+    expect(calls).toEqual([
+      "GET /api/v1/sessions/sid/ledgers/lid",
+      "POST /api/v1/sessions/sid/ledgers/lid/commands",
+      "POST /api/v1/sessions/sid/ledgers/lid/undo",
+      "POST /api/v1/sessions/sid/ledgers/lid/redo",
+      "POST /api/v1/sessions/sid/playbooks/run",
+      "POST /api/v1/sessions/sid/exports",
+    ]);
+  });
+
+  it("surfaces applyLedgerCommand 409 as RevisionConflictError", async () => {
+    const latest = { id: "lid", revision: 9, rows: [], report: {}, metadata: {} };
+    const fetchImpl: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          error: {
+            code: "REVISION_CONFLICT",
+            message: "optimistic revision conflict",
+            details: { expected_revision: 8, actual_revision: 9, ledger: latest },
+          },
+        }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      );
+    const client = createBillBridgeClient({ getToken: () => "tok", fetchImpl });
+    await expect(
+      client.applyLedgerCommand("sid", "lid", 8, {
+        kind: "flip_direction",
+        row_id: "row-1",
+      }),
+    ).rejects.toBeInstanceOf(RevisionConflictError);
+  });
+
   it("keeps non-revision 409 responses as BillBridgeApiError", async () => {
     const fetchImpl: typeof fetch = async () =>
       new Response(
