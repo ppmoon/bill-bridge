@@ -218,9 +218,13 @@ pub struct RuntimeHandle {
 
 impl RuntimeHandle {
     pub fn new() -> Result<Self, reqwest::Error> {
+        Self::with_timeout(DEFAULT_VISION_TIMEOUT)
+    }
+
+    pub fn with_timeout(timeout: Duration) -> Result<Self, reqwest::Error> {
         Ok(Self {
             store: Arc::new(SessionStore::new()),
-            egress: Arc::new(EgressGuard::new()?),
+            egress: Arc::new(EgressGuard::with_timeout(timeout)?),
         })
     }
 }

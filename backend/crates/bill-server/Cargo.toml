@@ -31,8 +31,11 @@ ts-rs = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
+png = { workspace = true }
 serde_json = { workspace = true }
+tokio = { workspace = true }
 tower = { workspace = true }
+wiremock = { workspace = true }
 
 [lints]
 workspace = true

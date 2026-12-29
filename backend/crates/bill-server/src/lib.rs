@@ -2,10 +2,13 @@
 
 #![forbid(unsafe_code)]
 
+mod documents;
 mod dto;
 mod error;
 mod security;
 mod workbench;
+
+use std::time::Duration;
 
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{DefaultBodyLimit, Path, State};
@@ -24,10 +27,16 @@ use serde::Serialize;
 use serde_json::json;
 use uuid::Uuid;
 
+pub use documents::DocumentStore;
 pub use dto::{
-    DateProbeDto, ExportRequestDto, LedgerCommandRequestDto, LedgerCommandResponseDto,
-    LedgerListDto, LedgerSummaryDto, PlaybookRunRequestDto, PlaybookRunResponseDto,
-    SessionCreatedDto, SessionOverviewDto, UndoRedoRequestDto, WorkspaceGateStatusDto,
+    ConsentTokenRequestDto, CsvColumnMapDto, CsvDialectDto, DateProbeDto, DetectedFormatDto,
+    DirectionConventionDto, DocumentUploadRequestDto, ExportRequestDto, ExtractModeDto,
+    ExtractRequestDto, ExtractResponseDto, LedgerCommandRequestDto, LedgerCommandResponseDto,
+    LedgerListDto, LedgerSummaryDto, PageFrameDto, PlaybookRunRequestDto, PlaybookRunResponseDto,
+    RedactionAuditSummaryDto, RedactionConfirmRequestDto, RedactionConfirmResponseDto,
+    RedactionPreviewDto, RedactionPreviewRequestDto, RedactionRegionDto, RedactionRegionKindDto,
+    SessionCreatedDto, SessionOverviewDto, SourceDocumentDto, TextEncodingDto,
+    TextRedactionPolicyDto, UndoRedoRequestDto, WorkspaceGateStatusDto,
 };
 pub use error::{ApiError, ApiErrorBody, ApiErrorEnvelope};
 pub use security::{generate_api_token, MAX_BODY_BYTES, TOKEN_HEADER};
@@ -47,6 +56,7 @@ pub struct AppState {
     pub max_body_bytes: usize,
     pub runtime: RuntimeHandle,
     pub workbench: WorkbenchStore,
+    pub documents: DocumentStore,
 }
 
 impl AppState {
@@ -57,16 +67,22 @@ impl AppState {
             max_body_bytes: MAX_BODY_BYTES,
             runtime: RuntimeHandle::new().expect("egress guard"),
             workbench: WorkbenchStore::new(),
+            documents: DocumentStore::new(),
         }
     }
 
     pub fn for_test(api_token: impl Into<String>) -> Self {
+        Self::for_test_with_vision_timeout(api_token, bill_runtime::DEFAULT_VISION_TIMEOUT)
+    }
+
+    pub fn for_test_with_vision_timeout(api_token: impl Into<String>, timeout: Duration) -> Self {
         Self {
             api_token: api_token.into(),
             bind_port: BIND_PORT,
             max_body_bytes: MAX_BODY_BYTES,
-            runtime: RuntimeHandle::new().expect("egress guard"),
+            runtime: RuntimeHandle::with_timeout(timeout).expect("egress guard"),
             workbench: WorkbenchStore::new(),
+            documents: DocumentStore::new(),
         }
     }
 
@@ -114,6 +130,26 @@ pub fn app_with_state(state: AppState) -> Router {
         .route("/api/v1/sessions/:sid/ledgers/:lid/redo", post(redo_ledger))
         .route("/api/v1/sessions/:sid/playbooks/run", post(run_playbooks))
         .route("/api/v1/sessions/:sid/exports", post(create_export))
+        .route(
+            "/api/v1/sessions/:sid/documents",
+            post(documents::upload_document),
+        )
+        .route(
+            "/api/v1/sessions/:sid/documents/:did/redaction/preview",
+            post(documents::preview_redaction),
+        )
+        .route(
+            "/api/v1/sessions/:sid/documents/:did/redaction/confirm",
+            post(documents::confirm_redaction),
+        )
+        .route(
+            "/api/v1/sessions/:sid/documents/:did/consent-tokens",
+            post(documents::issue_consent_token),
+        )
+        .route(
+            "/api/v1/sessions/:sid/documents/:did/extract",
+            post(documents::extract_document),
+        )
         .route("/api/v1/dates/parse", post(parse_date))
         .layer(DefaultBodyLimit::max(max_body))
         .layer(middleware::from_fn(security::payload_too_large_middleware))
@@ -176,6 +212,7 @@ async fn delete_session(
         .await
         .map_err(ApiError::from)?;
     state.workbench.drop_session(session_id).await;
+    state.documents.drop_session(session_id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -416,7 +453,7 @@ fn parse_statement_id(raw: &str) -> Result<StatementId, ApiError> {
     Uuid::parse_str(raw).map_err(|_| ApiError::bad_request("statement id must be a UUID"))
 }
 
-fn map_json_rejection(err: &JsonRejection) -> ApiError {
+pub(crate) fn map_json_rejection(err: &JsonRejection) -> ApiError {
     if let Some(mapped) = error::map_date_rejection(&err.body_text()) {
         mapped
     } else {

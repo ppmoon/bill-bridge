@@ -223,6 +223,7 @@ dependencies = [
  "getrandom 0.2.17",
  "hex",
  "http",
+ "png",
  "serde",
  "serde_json",
  "subtle",
@@ -230,6 +231,7 @@ dependencies = [
  "tower",
  "ts-rs",
  "uuid",
+ "wiremock",
 ]
 
 [[package]]

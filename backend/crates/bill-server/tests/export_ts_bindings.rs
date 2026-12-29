@@ -24,9 +24,14 @@ use bill_playbook::{
 };
 use bill_runtime::ProviderConsentToken;
 use bill_server::{
-    ApiErrorBody, ApiErrorEnvelope, ExportRequestDto, LedgerCommandRequestDto,
-    LedgerCommandResponseDto, LedgerListDto, LedgerSummaryDto, PlaybookRunRequestDto,
-    PlaybookRunResponseDto, SessionCreatedDto, SessionOverviewDto, UndoRedoRequestDto,
+    ApiErrorBody, ApiErrorEnvelope, ConsentTokenRequestDto, CsvColumnMapDto, CsvDialectDto,
+    DetectedFormatDto, DirectionConventionDto, DocumentUploadRequestDto, ExportRequestDto,
+    ExtractModeDto, ExtractRequestDto, ExtractResponseDto, LedgerCommandRequestDto,
+    LedgerCommandResponseDto, LedgerListDto, LedgerSummaryDto, PageFrameDto, PlaybookRunRequestDto,
+    PlaybookRunResponseDto, RedactionAuditSummaryDto, RedactionConfirmRequestDto,
+    RedactionConfirmResponseDto, RedactionPreviewDto, RedactionPreviewRequestDto,
+    RedactionRegionDto, RedactionRegionKindDto, SessionCreatedDto, SessionOverviewDto,
+    SourceDocumentDto, TextEncodingDto, TextRedactionPolicyDto, UndoRedoRequestDto,
     WorkspaceGateStatusDto,
 };
 use ts_rs::TS;
@@ -181,6 +186,26 @@ fn render_bindings() -> String {
         ExportArtifact::decl(),
         ExportBlockedDetails::decl(),
         ExportRequestDto::decl(),
+        DetectedFormatDto::decl(),
+        TextEncodingDto::decl(),
+        RedactionRegionKindDto::decl(),
+        RedactionRegionDto::decl(),
+        PageFrameDto::decl(),
+        TextRedactionPolicyDto::decl(),
+        RedactionAuditSummaryDto::decl(),
+        RedactionPreviewDto::decl(),
+        DocumentUploadRequestDto::decl(),
+        SourceDocumentDto::decl(),
+        RedactionPreviewRequestDto::decl(),
+        RedactionConfirmRequestDto::decl(),
+        RedactionConfirmResponseDto::decl(),
+        ConsentTokenRequestDto::decl(),
+        CsvDialectDto::decl(),
+        DirectionConventionDto::decl(),
+        CsvColumnMapDto::decl(),
+        ExtractModeDto::decl(),
+        ExtractRequestDto::decl(),
+        ExtractResponseDto::decl(),
     ];
 
     // Contract-sync is driven by ts-rs output, not a handwritten second schema.
@@ -237,4 +262,8 @@ fn export_ts_bindings() {
     assert!(on_disk.contains("PlaybookRunResponseDto"));
     assert!(on_disk.contains("LedgerCommandRequestDto"));
     assert!(on_disk.contains("WorkspaceGateStatusDto"));
+    assert!(on_disk.contains("SourceDocumentDto"));
+    assert!(on_disk.contains("RedactionConfirmResponseDto"));
+    assert!(on_disk.contains("ExtractResponseDto"));
+    assert!(on_disk.contains("ConsentTokenRequestDto"));
 }
