@@ -65,6 +65,10 @@ impl DocumentStore {
         self.inner.lock().await.remove(&session_id);
     }
 
+    pub async fn clear(&self) {
+        self.inner.lock().await.clear();
+    }
+
     async fn memory_used(&self) -> usize {
         self.inner
             .lock()

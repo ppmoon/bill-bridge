@@ -8,6 +8,7 @@ members = [
     "crates/bill-export",
     "crates/bill-runtime",
     "crates/bill-server",
+    "crates/bill-cli",
 ]
 
 [workspace.package]
@@ -24,8 +25,10 @@ bill-parser = { path = "crates/bill-parser", version = "0.1.0" }
 bill-playbook = { path = "crates/bill-playbook", version = "0.1.0" }
 bill-export = { path = "crates/bill-export", version = "0.1.0" }
 bill-runtime = { path = "crates/bill-runtime", version = "0.1.0" }
+bill-server = { path = "crates/bill-server", version = "0.1.0" }
 
 axum = { version = "0.7", default-features = false, features = ["http1", "json", "tokio", "query"] }
+clap = { version = "4", features = ["derive"] }
 getrandom = "0.2"
 hex = "0.4"
 http = "1"
@@ -49,6 +52,7 @@ aho-corasick = "1"
 png = "0.17"
 regex = "1"
 flate2 = "1"
+rust-embed = "8"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
