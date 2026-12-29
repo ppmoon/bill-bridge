@@ -5,8 +5,12 @@ use std::fs;
 use std::path::PathBuf;
 
 use bill_domain::{
-    BasisPoints, CashflowDirection, CurrencyCode, LocalDate, MoneyMinor, MoneyTotal,
-    CURRENCY_SCALE_MAP,
+    AnchorSource, BalanceAnchors, BasisPoints, CashflowDirection, CategoryTag, CurrencyCode,
+    DateRange, DiagnosisReport, DivergencePoint, DuplicateFlag, DuplicateResolution, ExportGate,
+    ExtractionStatus, ForceExportAcknowledgment, LedgerCommand, LedgerInversePatch, LocalDate,
+    MismatchedStatementSummary, MoneyMinor, MoneyTotal, ReconciliationReport, RedactionStatus,
+    RootCauseHint, RowAuditStatus, RowOrigin, SignFlipDiagnosis, SourceAnchor, StatementLedger,
+    StatementMetadata, TransactionRow, VerificationStatus, CURRENCY_SCALE_MAP,
 };
 use ts_rs::TS;
 
@@ -38,26 +42,29 @@ fn pretty_decl(decl: &str) -> String {
     let cleaned = strip_block_comments(decl);
     let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
     if let Some((name_part, body)) = collapsed.split_once(" = {") {
-        let type_name = name_part.trim().trim_start_matches("type ").trim();
-        let fields = body
-            .trim()
-            .trim_end_matches(';')
-            .trim()
-            .trim_end_matches('}')
-            .trim()
-            .trim_end_matches(',');
-        let mut out = format!("export interface {type_name} {{\n");
-        for field in fields.split(',') {
-            let field = field.trim();
-            if field.is_empty() {
-                continue;
+        // Only pretty-print flat interfaces. Nested objects / unions stay as ts-rs emitted them.
+        if !body.contains('{') && !body.contains('|') {
+            let type_name = name_part.trim().trim_start_matches("type ").trim();
+            let fields = body
+                .trim()
+                .trim_end_matches(';')
+                .trim()
+                .trim_end_matches('}')
+                .trim()
+                .trim_end_matches(',');
+            let mut out = format!("export interface {type_name} {{\n");
+            for field in fields.split(',') {
+                let field = field.trim();
+                if field.is_empty() {
+                    continue;
+                }
+                out.push_str("  ");
+                out.push_str(field);
+                out.push_str(";\n");
             }
-            out.push_str("  ");
-            out.push_str(field);
-            out.push_str(";\n");
+            out.push('}');
+            return out;
         }
-        out.push('}');
-        return out;
     }
     format!("export {collapsed}")
 }
@@ -70,6 +77,31 @@ fn render_bindings() -> String {
         MoneyTotal::decl(),
         CashflowDirection::decl(),
         BasisPoints::decl(),
+        SourceAnchor::decl(),
+        DateRange::decl(),
+        RedactionStatus::decl(),
+        ExtractionStatus::decl(),
+        VerificationStatus::decl(),
+        DuplicateResolution::decl(),
+        DuplicateFlag::decl(),
+        RowOrigin::decl(),
+        RowAuditStatus::decl(),
+        CategoryTag::decl(),
+        TransactionRow::decl(),
+        StatementMetadata::decl(),
+        AnchorSource::decl(),
+        BalanceAnchors::decl(),
+        DivergencePoint::decl(),
+        SignFlipDiagnosis::decl(),
+        ReconciliationReport::decl(),
+        RootCauseHint::decl(),
+        DiagnosisReport::decl(),
+        StatementLedger::decl(),
+        ExportGate::decl(),
+        MismatchedStatementSummary::decl(),
+        ForceExportAcknowledgment::decl(),
+        LedgerCommand::decl(),
+        LedgerInversePatch::decl(),
     ];
 
     // Contract-sync is driven by ts-rs output, not a handwritten second schema.
@@ -115,4 +147,5 @@ fn export_ts_bindings() {
     assert!(on_disk.contains("CURRENCY_SCALE_MAP"));
     assert!(on_disk.contains("amount_minor: string"));
     assert!(!on_disk.contains("scale:"));
+    assert!(on_disk.contains("UpdatePrintedBalance") || on_disk.contains("update_printed_balance"));
 }

@@ -27,6 +27,84 @@ export interface BasisPointsDto {
   bps: number;
 }
 
+export type SourceAnchorDto = { "kind": "pdf_image_box", page_index: number, bbox_norm: [number, number, number, number], } | { "kind": "csv_line_ref", line_number: number, sanitized_preview: string, } | { "kind": "manual_entry" };
+
+export interface DateRange {
+  start: LocalDate;
+  end: LocalDate;
+}
+
+export type RedactionStatus = "raw" | "redacting" | "redacted_confirmed" | "destroyed";
+
+export type ExtractionStatus = { "kind": "pending" } | { "kind": "running" } | { "kind": "draft_ready" } | { "kind": "failed", code: string, message: string, };
+
+export type VerificationStatus = "verified" | "mismatch" | "unverifiable";
+
+export type DuplicateResolution = "pending" | "confirmed_duplicate" | "marked_distinct";
+
+export type DuplicateFlagDto = { "kind": "none" } | { "kind": "exact_ref_duplicate", external_ref_id: string, cluster_id: string, resolution: DuplicateResolution, } | { "kind": "suspected_duplicate", cluster_id: string, resolution: DuplicateResolution, };
+
+export type RowOrigin = { "kind": "extracted" } | { "kind": "manual_inserted" } | { "kind": "merged_from", source_row_ids: Array<string>, };
+
+export type RowAuditStatus = "active" | "excluded";
+
+export type CategoryTag = { primary: string, sub: string | null, is_fixed_expense: boolean | null, };
+
+export type TransactionRowDto = { id: string, statement_id: string, sequence_no: number, booking_date: LocalDate, value_date: LocalDate | null, counterparty: string, description: string, amount: MoneyMinorDto, direction: CashflowDirection, printed_balance: MoneyTotalDto | null, external_ref_id: string | null, category: CategoryTag, notes: string, origin: RowOrigin, audit_status: RowAuditStatus, duplicate_flag: DuplicateFlagDto, source_anchor: SourceAnchorDto, };
+
+export type StatementMetadata = { display_name: string, account_label: string, currency: CurrencyCode, period: DateRange | null, has_printed_balance_column: boolean, source_document_id: string, };
+
+export type AnchorSource = "printed" | "user_entered" | "none";
+
+export type BalanceAnchors = { opening_balance: MoneyTotalDto | null, closing_balance: MoneyTotalDto | null, anchor_source: AnchorSource, };
+
+export interface DivergencePoint {
+  row_id: string;
+  sequence_no: number;
+  expected_running_balance: MoneyTotalDto;
+  printed_balance: MoneyTotalDto;
+  step_discrepancy: MoneyTotalDto;
+}
+
+export interface SignFlipDiagnosis {
+  row_id: string;
+  sequence_no: number;
+  current_direction: CashflowDirection;
+  amount: MoneyMinorDto;
+  flip_effect: MoneyTotalDto;
+}
+
+export type ReconciliationReportDto = { statement_id: string, ledger_revision: number, status: VerificationStatus, active_row_count: number, excluded_row_count: number, pending_duplicate_count: number, inflow_total: MoneyTotalDto, outflow_total: MoneyTotalDto, expected_closing_balance: MoneyTotalDto | null, summary_discrepancy: MoneyTotalDto | null, first_divergence: DivergencePoint | null, sign_flip_candidates: Array<SignFlipDiagnosis>, };
+
+export type RootCauseHint = { "kind": "sign_flip", row_id: string, } | { "kind": "extra_or_duplicate_row", row_id: string, } | { "kind": "missing_amount", amount_minor: string, direction_missing_inflow: boolean, } | { "kind": "digit_transposition" };
+
+export type DiagnosisReport = { target_discrepancy: MoneyTotalDto | null, hints: Array<RootCauseHint>, };
+
+export interface StatementLedgerDto {
+  id: string;
+  session_id: string;
+  revision: number;
+  metadata: StatementMetadata;
+  balance_anchors: BalanceAnchors;
+  rows: Array<TransactionRowDto>;
+  report: ReconciliationReportDto;
+}
+
+export type ExportGate = "allowed" | "allowed_with_warning" | "blocked_by_mismatch";
+
+export interface MismatchedStatementSummary {
+  statement_id: string;
+  display_name: string;
+  ledger_revision: number;
+  summary_discrepancy: MoneyTotalDto;
+}
+
+export type ForceExportAcknowledgment = { acknowledged_mismatches: Array<MismatchedStatementSummary>, user_note: string | null, acknowledged_at_utc: string, };
+
+export type LedgerCommand = { "kind": "update_amount", row_id: string, new_amount: MoneyMinorDto, } | { "kind": "flip_direction", row_id: string, } | { "kind": "update_printed_balance", row_id: string, new_printed_balance: MoneyTotalDto | null, } | { "kind": "edit_text_fields", row_id: string, booking_date: LocalDate, counterparty: string, description: string, notes: string, } | { "kind": "update_source_anchor", row_id: string, source_anchor: SourceAnchorDto, } | { "kind": "insert_row", after_sequence_no: number, row: TransactionRowDto, } | { "kind": "delete_row", row_id: string, } | { "kind": "merge_wrapped_rows", primary_row_id: string, absorbed_row_ids: Array<string>, } | { "kind": "batch_set_category", row_ids: Array<string>, category: CategoryTag, } | { "kind": "set_balance_anchors", anchors: BalanceAnchors, } | { "kind": "resolve_duplicate", cluster_id: string, target_row_id: string, resolution: DuplicateResolution, };
+
+export type LedgerInversePatch = { "kind": "restore_row", index: number, previous: TransactionRowDto, } | { "kind": "restore_printed_balance", row_id: string, previous: MoneyTotalDto | null, } | { "kind": "remove_inserted_row", row_id: string, } | { "kind": "reinsert_deleted_row", index: number, previous: TransactionRowDto, } | { "kind": "unmerge_rows", primary_previous: TransactionRowDto, absorbed_previous: Array<[number, TransactionRowDto]>, } | { "kind": "restore_categories", previous: Array<[string, CategoryTag]>, } | { "kind": "restore_balance_anchors", previous: BalanceAnchors, } | { "kind": "restore_duplicate_states", previous: Array<[string, DuplicateFlagDto, RowAuditStatus]>, };
+
 /** Derived from `CurrencyCode::minor_unit_scale()`. Frontend formatting reads only this map. */
 export const CURRENCY_SCALE_MAP: Record<CurrencyCode, 0 | 2 | 3> = {
   CNY: 2,

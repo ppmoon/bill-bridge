@@ -32,7 +32,7 @@ pub struct MoneyTotal {
 }
 
 /// Cashflow direction. Amounts stay non-negative; sign lives here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(rename_all = "snake_case")]
 pub enum CashflowDirection {
