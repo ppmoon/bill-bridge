@@ -6,11 +6,16 @@ export {
 export type {
   BillBridgeClient,
   BillBridgeClientOptions,
+  DeterministicExtractInput,
   JsonRequest,
+  UploadDocumentOptions,
 } from "./client";
 export {
   BillBridgeApiError,
   RevisionConflictError,
   isRevisionConflictError,
+  isVisionFailure,
+  userFacingErrorMessage,
 } from "./errors";
 export type { ApiErrorBody } from "./errors";
+export { readInjectedApiToken } from "./token";
