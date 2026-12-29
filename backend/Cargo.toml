@@ -26,16 +26,24 @@ bill-export = { path = "crates/bill-export", version = "0.1.0" }
 bill-runtime = { path = "crates/bill-runtime", version = "0.1.0" }
 
 axum = { version = "0.7", default-features = false, features = ["http1", "json", "tokio", "query"] }
+getrandom = "0.2"
+hex = "0.4"
 http = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
+subtle = "2"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+time = { version = "0.3", features = ["formatting", "parsing"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tower = { version = "0.5", features = ["util"] }
 ts-rs = { version = "10.1", features = ["serde-compat", "uuid-impl"] }
-uuid = { version = "1", features = ["serde"] }
+url = "2"
+uuid = { version = "1", features = ["serde", "v4"] }
+zeroize = { version = "1", features = ["derive"] }
 proptest = "1"
+wiremock = "0.6"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

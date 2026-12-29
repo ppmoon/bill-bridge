@@ -105,6 +105,38 @@ export type LedgerCommand = { "kind": "update_amount", row_id: string, new_amoun
 
 export type LedgerInversePatch = { "kind": "restore_row", index: number, previous: TransactionRowDto, } | { "kind": "restore_printed_balance", row_id: string, previous: MoneyTotalDto | null, } | { "kind": "remove_inserted_row", row_id: string, } | { "kind": "reinsert_deleted_row", index: number, previous: TransactionRowDto, } | { "kind": "unmerge_rows", primary_previous: TransactionRowDto, absorbed_previous: Array<[number, TransactionRowDto]>, } | { "kind": "restore_categories", previous: Array<[string, CategoryTag]>, } | { "kind": "restore_balance_anchors", previous: BalanceAnchors, } | { "kind": "restore_duplicate_states", previous: Array<[string, DuplicateFlagDto, RowAuditStatus]>, };
 
+export interface SessionCreatedDto {
+  session_id: string;
+  session_revision: number;
+}
+
+export interface SessionOverviewDto {
+  session_id: string;
+  session_revision: number;
+  created_at_utc: string;
+}
+
+export interface ProviderConsentTokenDto {
+  token_id: string;
+  session_id: string;
+  sanitized_hash: string;
+  target_provider: string;
+  target_model: string;
+  issued_at_utc: string;
+  expires_at_utc: string;
+  consumed: boolean;
+}
+
+export interface ApiErrorBody {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+export interface ApiErrorEnvelope {
+  error: ApiErrorBody;
+}
+
 /** Derived from `CurrencyCode::minor_unit_scale()`. Frontend formatting reads only this map. */
 export const CURRENCY_SCALE_MAP: Record<CurrencyCode, 0 | 2 | 3> = {
   CNY: 2,
