@@ -1,0 +1,135 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 3408 >>
+stream
+BT
+/F1 10 Tf
+1 0 0 1 40 810 Tm (Synthetic Bank Statement) Tj
+1 0 0 1 40 796 Tm (Opening Balance 10000.00) Tj
+1 0 0 1 40 782 Tm (Closing Balance 14859.55) Tj
+1 0 0 1 40 760 Tm (Date) Tj
+1 0 0 1 130 760 Tm (Description) Tj
+1 0 0 1 340 760 Tm (Debit) Tj
+1 0 0 1 410 760 Tm (Credit) Tj
+1 0 0 1 490 760 Tm (Balance) Tj
+1 0 0 1 40 744 Tm (2026-01-02) Tj
+1 0 0 1 130 744 Tm (Coffee Shop) Tj
+1 0 0 1 340 744 Tm (18.00) Tj
+1 0 0 1 490 744 Tm (9982.00) Tj
+1 0 0 1 40 728 Tm (2026-01-03) Tj
+1 0 0 1 130 728 Tm (Payroll) Tj
+1 0 0 1 410 728 Tm (5000.00) Tj
+1 0 0 1 490 728 Tm (14982.00) Tj
+1 0 0 1 40 712 Tm (2026-01-04) Tj
+1 0 0 1 130 712 Tm (Grocery Mart) Tj
+1 0 0 1 410 712 Tm (123.45) Tj
+1 0 0 1 490 712 Tm (14858.55) Tj
+1 0 0 1 40 696 Tm (2026-01-05) Tj
+1 0 0 1 130 696 Tm (Merchant 01) Tj
+1 0 0 1 340 696 Tm (10.00) Tj
+1 0 0 1 490 696 Tm (14848.55) Tj
+1 0 0 1 40 680 Tm (2026-01-06) Tj
+1 0 0 1 130 680 Tm (Merchant 02) Tj
+1 0 0 1 410 680 Tm (10.10) Tj
+1 0 0 1 490 680 Tm (14858.65) Tj
+1 0 0 1 40 664 Tm (2026-01-07) Tj
+1 0 0 1 130 664 Tm (Merchant 03) Tj
+1 0 0 1 340 664 Tm (10.20) Tj
+1 0 0 1 490 664 Tm (14848.45) Tj
+1 0 0 1 40 648 Tm (2026-01-08) Tj
+1 0 0 1 130 648 Tm (Merchant 04) Tj
+1 0 0 1 410 648 Tm (10.30) Tj
+1 0 0 1 490 648 Tm (14858.75) Tj
+1 0 0 1 40 632 Tm (2026-01-09) Tj
+1 0 0 1 130 632 Tm (Merchant 05) Tj
+1 0 0 1 340 632 Tm (10.40) Tj
+1 0 0 1 490 632 Tm (14848.35) Tj
+1 0 0 1 40 616 Tm (2026-01-10) Tj
+1 0 0 1 130 616 Tm (Merchant 06) Tj
+1 0 0 1 410 616 Tm (10.50) Tj
+1 0 0 1 490 616 Tm (14858.85) Tj
+1 0 0 1 40 600 Tm (2026-01-11) Tj
+1 0 0 1 130 600 Tm (Merchant 07) Tj
+1 0 0 1 340 600 Tm (10.60) Tj
+1 0 0 1 490 600 Tm (14848.25) Tj
+1 0 0 1 40 584 Tm (2026-01-12) Tj
+1 0 0 1 130 584 Tm (Merchant 08) Tj
+1 0 0 1 410 584 Tm (10.70) Tj
+1 0 0 1 490 584 Tm (14858.95) Tj
+1 0 0 1 40 568 Tm (2026-01-13) Tj
+1 0 0 1 130 568 Tm (Merchant 09) Tj
+1 0 0 1 340 568 Tm (10.80) Tj
+1 0 0 1 490 568 Tm (14848.15) Tj
+1 0 0 1 40 552 Tm (2026-01-14) Tj
+1 0 0 1 130 552 Tm (Merchant 10) Tj
+1 0 0 1 410 552 Tm (10.90) Tj
+1 0 0 1 490 552 Tm (14859.05) Tj
+1 0 0 1 40 536 Tm (2026-01-15) Tj
+1 0 0 1 130 536 Tm (Merchant 11) Tj
+1 0 0 1 340 536 Tm (11.00) Tj
+1 0 0 1 490 536 Tm (14848.05) Tj
+1 0 0 1 40 520 Tm (2026-01-16) Tj
+1 0 0 1 130 520 Tm (Merchant 12) Tj
+1 0 0 1 410 520 Tm (11.10) Tj
+1 0 0 1 490 520 Tm (14859.15) Tj
+1 0 0 1 40 504 Tm (2026-01-17) Tj
+1 0 0 1 130 504 Tm (Merchant 13) Tj
+1 0 0 1 340 504 Tm (11.20) Tj
+1 0 0 1 490 504 Tm (14847.95) Tj
+1 0 0 1 40 488 Tm (2026-01-18) Tj
+1 0 0 1 130 488 Tm (Merchant 14) Tj
+1 0 0 1 410 488 Tm (11.30) Tj
+1 0 0 1 490 488 Tm (14859.25) Tj
+1 0 0 1 40 472 Tm (2026-01-19) Tj
+1 0 0 1 130 472 Tm (Merchant 15) Tj
+1 0 0 1 340 472 Tm (11.40) Tj
+1 0 0 1 490 472 Tm (14847.85) Tj
+1 0 0 1 40 456 Tm (2026-01-20) Tj
+1 0 0 1 130 456 Tm (Merchant 16) Tj
+1 0 0 1 410 456 Tm (11.50) Tj
+1 0 0 1 490 456 Tm (14859.35) Tj
+1 0 0 1 40 440 Tm (2026-01-21) Tj
+1 0 0 1 130 440 Tm (Merchant 17) Tj
+1 0 0 1 340 440 Tm (11.60) Tj
+1 0 0 1 490 440 Tm (14847.75) Tj
+1 0 0 1 40 424 Tm (2026-01-22) Tj
+1 0 0 1 130 424 Tm (Merchant 18) Tj
+1 0 0 1 410 424 Tm (11.70) Tj
+1 0 0 1 490 424 Tm (14859.45) Tj
+1 0 0 1 40 408 Tm (2026-01-23) Tj
+1 0 0 1 130 408 Tm (Merchant 19) Tj
+1 0 0 1 340 408 Tm (11.80) Tj
+1 0 0 1 490 408 Tm (14847.65) Tj
+1 0 0 1 40 392 Tm (2026-01-24) Tj
+1 0 0 1 130 392 Tm (Merchant 20) Tj
+1 0 0 1 410 392 Tm (11.90) Tj
+1 0 0 1 490 392 Tm (14859.55) Tj
+1 0 0 1 40 50 Tm (Page Total) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000003700 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+3770
+%%EOF

@@ -151,6 +151,13 @@ name = "bill-parser"
 version = "0.1.0"
 dependencies = [
  "bill-domain",
+ "encoding_rs",
+ "flate2",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uuid",
 ]
 
 [[package]]
