@@ -61,6 +61,40 @@ impl LocalDate {
     pub fn as_str(&self) -> &str {
         &self.iso
     }
+
+    /// Civil year extracted from the validated ISO string.
+    pub fn year(&self) -> i32 {
+        self.iso[0..4].parse().unwrap_or(1)
+    }
+
+    /// Civil month `1..=12`.
+    pub fn month(&self) -> u8 {
+        self.iso[5..7].parse().unwrap_or(1)
+    }
+
+    /// Civil day of month.
+    pub fn day(&self) -> u8 {
+        self.iso[8..10].parse().unwrap_or(1)
+    }
+
+    /// Days since a fixed civil epoch, used only for integer date-gap comparisons.
+    pub fn epoch_days(&self) -> i32 {
+        days_from_civil(self.year(), self.month(), self.day())
+    }
+}
+
+/// Howard Hinnant civil-from-days inverse, integer-only.
+fn days_from_civil(year: i32, month: u8, day: u8) -> i32 {
+    let mut y = year;
+    let m = i32::from(month);
+    let d = i32::from(day);
+    y -= i32::from(m <= 2);
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = if m > 2 { m - 3 } else { m + 9 };
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
 }
 
 impl std::str::FromStr for LocalDate {
