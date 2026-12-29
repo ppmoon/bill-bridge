@@ -1,0 +1,46 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/bill-domain",
+    "crates/bill-redaction",
+    "crates/bill-parser",
+    "crates/bill-playbook",
+    "crates/bill-export",
+    "crates/bill-runtime",
+    "crates/bill-server",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/ppmoon/bill-bridge"
+publish = false
+
+[workspace.dependencies]
+bill-domain = { path = "crates/bill-domain", version = "0.1.0" }
+bill-redaction = { path = "crates/bill-redaction", version = "0.1.0" }
+bill-parser = { path = "crates/bill-parser", version = "0.1.0" }
+bill-playbook = { path = "crates/bill-playbook", version = "0.1.0" }
+bill-export = { path = "crates/bill-export", version = "0.1.0" }
+bill-runtime = { path = "crates/bill-runtime", version = "0.1.0" }
+
+axum = { version = "0.7", default-features = false, features = ["http1", "json", "tokio", "query"] }
+http = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tower = { version = "0.5", features = ["util"] }
+ts-rs = { version = "10.1", features = ["serde-compat"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
