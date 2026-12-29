@@ -153,3 +153,85 @@ async fn invalid_date_returns_422() {
     let body = json_body(response).await;
     assert_eq!(body["error"]["code"], "INVALID_DATE");
 }
+
+#[tokio::test]
+async fn remapped_loopback_port_is_403_when_strict() {
+    let mut state = AppState::for_test(TOKEN);
+    state.bind_port = 8765;
+    state.allow_any_loopback_port = false;
+    let response = app_with_state(state)
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/health")
+                .header("host", "127.0.0.1:18765")
+                .header("x-billbridge-token", TOKEN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let body = json_body(response).await;
+    assert_eq!(body["error"]["code"], "FORBIDDEN_ORIGIN");
+}
+
+#[tokio::test]
+async fn remapped_loopback_port_is_allowed_when_opted_in() {
+    let mut state = AppState::for_test(TOKEN);
+    state.bind_port = 8765;
+    state.allow_any_loopback_port = true;
+    let response = app_with_state(state)
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/health")
+                .header("host", "127.0.0.1:18765")
+                .header("x-billbridge-token", TOKEN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn non_loopback_host_is_403_even_when_any_loopback_port_is_allowed() {
+    let mut state = AppState::for_test(TOKEN);
+    state.bind_port = 8765;
+    state.allow_any_loopback_port = true;
+    let response = app_with_state(state)
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/health")
+                .header("host", "evil.com:18765")
+                .header("x-billbridge-token", TOKEN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let body = json_body(response).await;
+    assert_eq!(body["error"]["code"], "FORBIDDEN_ORIGIN");
+}
+
+#[tokio::test]
+async fn remapped_loopback_origin_is_allowed_when_opted_in() {
+    let mut state = AppState::for_test(TOKEN);
+    state.bind_port = 8765;
+    state.allow_any_loopback_port = true;
+    let response = app_with_state(state)
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/sessions")
+                .header("host", "localhost:18765")
+                .header("origin", "http://localhost:18765")
+                .header("x-billbridge-token", TOKEN)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+}

@@ -42,7 +42,10 @@ pub use dto::{
 };
 pub use error::{ApiError, ApiErrorBody, ApiErrorEnvelope};
 pub use security::{generate_api_token, CONTENT_SECURITY_POLICY, MAX_BODY_BYTES, TOKEN_HEADER};
-pub use serve::{bind_loopback, run_until_shutdown, serve_listener, ServeOptions};
+pub use serve::{
+    bind_addr as bind_listener, bind_loopback, run_until_shutdown, serve_listener,
+    serve_listener_with_options, ServeOptions,
+};
 pub use spa::spa_assets_embedded;
 pub use workbench::WorkbenchStore;
 
@@ -57,6 +60,8 @@ pub const CACHE_CONTROL_NO_STORE: &str = "no-store, no-cache, must-revalidate";
 pub struct AppState {
     pub api_token: String,
     pub bind_port: u16,
+    /// When true, loopback Host/Origin checks accept any TCP port.
+    pub allow_any_loopback_port: bool,
     pub max_body_bytes: usize,
     pub runtime: RuntimeHandle,
     pub workbench: WorkbenchStore,
@@ -72,6 +77,7 @@ impl AppState {
         Self {
             api_token,
             bind_port,
+            allow_any_loopback_port: false,
             max_body_bytes: MAX_BODY_BYTES,
             runtime: RuntimeHandle::new().expect("egress guard"),
             workbench: WorkbenchStore::new(),
@@ -87,6 +93,7 @@ impl AppState {
         Self {
             api_token: api_token.into(),
             bind_port: BIND_PORT,
+            allow_any_loopback_port: false,
             max_body_bytes: MAX_BODY_BYTES,
             runtime: RuntimeHandle::with_timeout(timeout).expect("egress guard"),
             workbench: WorkbenchStore::new(),
