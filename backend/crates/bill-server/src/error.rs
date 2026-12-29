@@ -3,7 +3,9 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use bill_domain::{DomainError, LocalDateError, MismatchedStatementSummary};
 use bill_export::ExportError;
+use bill_parser::ParseError;
 use bill_playbook::PlaybookError;
+use bill_redaction::RedactionError;
 use bill_runtime::RuntimeError;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -230,6 +232,56 @@ impl From<PlaybookError> for ApiError {
 impl From<LocalDateError> for ApiError {
     fn from(_: LocalDateError) -> Self {
         Self::invalid_date()
+    }
+}
+
+impl From<RedactionError> for ApiError {
+    fn from(err: RedactionError) -> Self {
+        let status =
+            StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::UNPROCESSABLE_ENTITY);
+        let details = match &err {
+            RedactionError::RedactionVerificationFailed {
+                page_index,
+                x,
+                y,
+                w,
+                h,
+            } => Some(json!({
+                "page_index": page_index,
+                "x": x,
+                "y": y,
+                "w": w,
+                "h": h,
+            })),
+            _ => None,
+        };
+        let mut api = Self::new(status, err.code(), err.to_string());
+        api.details = details;
+        api
+    }
+}
+
+impl From<ParseError> for ApiError {
+    fn from(err: ParseError) -> Self {
+        match err {
+            ParseError::PdfEncryptedUnsupported => Self::pdf_encrypted(),
+            ParseError::VisionSchemaInvalid => Self::new(
+                StatusCode::BAD_GATEWAY,
+                "VISION_SCHEMA_INVALID",
+                "vision provider returned a non-conforming JSON payload",
+            ),
+            ParseError::IntegerOverflow => Self::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "INTEGER_OVERFLOW",
+                "integer overflow",
+            ),
+            ParseError::InvalidDate => Self::invalid_date(),
+            other => Self::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                other.code(),
+                other.to_string(),
+            ),
+        }
     }
 }
 

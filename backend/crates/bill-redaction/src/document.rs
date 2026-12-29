@@ -127,6 +127,23 @@ impl SourceDocument {
             .ok_or(RedactionError::InvalidRedactionInput("artifact missing"))
     }
 
+    /// Freeze already-masked text (text-PDF path) and drop original bytes.
+    pub fn confirm_masked_text(
+        &mut self,
+        masked: String,
+        policy: TextRedactionPolicy,
+    ) -> Result<&SanitizedArtifact, RedactionError> {
+        self.ensure_redacting()?;
+        if self.raw_bytes.is_none() {
+            return Err(RedactionError::RawBytesRequired);
+        }
+        let hash = sha256_hex(masked.as_bytes());
+        self.freeze_artifact(SanitizedPayload::MaskedText(masked), hash, Some(policy))?;
+        self.active_artifact
+            .as_ref()
+            .ok_or(RedactionError::InvalidRedactionInput("artifact missing"))
+    }
+
     /// Confirm image / scanned-PDF redaction. Original `raw_bytes` are always taken (BLK-02).
     pub fn confirm_image_redaction(
         &mut self,

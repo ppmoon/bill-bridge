@@ -173,6 +173,32 @@ impl SourceDocument {
         self.raw_bytes.is_some()
     }
 
+    /// Borrow original bytes while they remain resident. Never serialized.
+    pub fn raw_bytes_slice(&self) -> Option<&[u8]> {
+        self.raw_bytes
+            .as_ref()
+            .map(crate::raw::RawDocumentBytes::as_slice)
+    }
+
+    pub fn raw_byte_len(&self) -> usize {
+        self.raw_bytes
+            .as_ref()
+            .map(crate::raw::RawDocumentBytes::len)
+            .unwrap_or(0)
+    }
+
+    pub fn sanitized_payload_len(&self) -> usize {
+        match self
+            .active_artifact
+            .as_ref()
+            .map(|artifact| &artifact.payload)
+        {
+            Some(SanitizedPayload::MaskedText(text)) => text.len(),
+            Some(SanitizedPayload::RedactedPngFrames(frames)) => frames.iter().map(Vec::len).sum(),
+            None => 0,
+        }
+    }
+
     pub fn sanitized_artifact(&self) -> Option<&SanitizedArtifact> {
         self.active_artifact.as_ref()
     }

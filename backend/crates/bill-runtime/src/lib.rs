@@ -21,7 +21,7 @@ pub use session::{
     SessionHandle, SessionRuntime, SessionStore, SourceDocument, DEFAULT_IDLE_TTL,
     DEFAULT_MEMORY_BUDGET_BYTES, MAX_DOCUMENT_BYTES,
 };
-pub use ssrf::{assert_resolved_safe, validate_egress_url};
+pub use ssrf::{assert_resolved_safe, endpoint_from_provider, validate_egress_url};
 
 #[cfg(test)]
 mod tests {

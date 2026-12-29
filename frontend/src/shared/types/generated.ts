@@ -315,6 +315,84 @@ export interface ExportBlockedDetailsDto {
 
 export type ExportRequestDto = { statement_ids: Array<string>, target_format: ExportTargetFormat, force_export_acknowledgment: ForceExportAcknowledgment | null, beancount_mapping: BeancountAccountMappingDto | null, };
 
+export type DetectedFormatDto = "text_pdf" | "scanned_pdf" | "image_screenshot" | "csv_wechat" | "csv_alipay" | "csv_bank_generic";
+
+export type TextEncodingDto = "utf8" | "utf8_bom" | "gb18030" | "binary";
+
+export type RedactionRegionKindDto = "header_preset" | "footer_preset" | "manual_brush";
+
+export interface RedactionRegionDto {
+  region_id: string;
+  kind: RedactionRegionKindDto;
+  bbox_norm: [number, number, number, number];
+}
+
+export interface PageFrameDto {
+  page_index: number;
+  width_px: number;
+  height_px: number;
+  regions: Array<RedactionRegionDto>;
+}
+
+export interface TextRedactionPolicyDto {
+  mask_bank_card: boolean;
+  mask_id_number: boolean;
+  mask_phone: boolean;
+  mask_email: boolean;
+  bank_card_keep_last: number;
+  custom_keywords: Array<string>;
+}
+
+export interface RedactionAuditSummaryDto {
+  bank_cards_masked: number;
+  id_numbers_masked: number;
+  phones_masked: number;
+  emails_masked: number;
+  keywords_masked: number;
+}
+
+export interface RedactionPreviewDto {
+  masked_text: string;
+  audit: RedactionAuditSummaryDto;
+}
+
+export type DocumentUploadRequestDto = { filename: string, content_base64: string | null, flow: string | null, };
+
+export type SourceDocumentDto = { document_id: string, session_id: string, original_filename: string, detected_format: DetectedFormatDto, encoding: TextEncodingDto, status: RedactionStatus, raw_bytes_present: boolean, text_policy: TextRedactionPolicyDto | null, pages: Array<PageFrameDto>, artifact_id: string | null, sanitized_hash: string | null, preview: RedactionPreviewDto | null, };
+
+export type RedactionPreviewRequestDto = { policy: TextRedactionPolicyDto | null, };
+
+export type RedactionConfirmRequestDto = { policy: TextRedactionPolicyDto | null, frames_base64: Array<string> | null, pages: Array<PageFrameDto> | null, };
+
+export interface RedactionConfirmResponseDto {
+  document_id: string;
+  artifact_id: string;
+  sanitized_hash: string;
+  status: RedactionStatus;
+  raw_bytes_present: boolean;
+}
+
+export type ConsentTokenRequestDto = { sanitized_hash: string | null, target_provider: string, target_model: string, };
+
+export type CsvDialectDto = "wechat" | "alipay" | "bank_generic";
+
+export type DirectionConventionDto = "signed_or_label" | "debit_credit";
+
+export type CsvColumnMapDto = { date: number, description: number | null, merchant: number | null, amount: number | null, debit: number | null, credit: number | null, balance: number | null, direction: number | null, convention: DirectionConventionDto, currency: CurrencyCode, };
+
+export type ExtractModeDto = "deterministic" | "vision";
+
+export type ExtractRequestDto = { mode: ExtractModeDto | null, consent_token_id: string | null, csv_dialect: CsvDialectDto | null, csv_column_map: CsvColumnMapDto | null, };
+
+export interface ExtractResponseDto {
+  document_id: string;
+  statement_id: string;
+  extraction_status: ExtractionStatus;
+  verification_status: VerificationStatus;
+  parse_warnings: Array<string>;
+  ledger: StatementLedgerDto;
+}
+
 /** Derived from `CurrencyCode::minor_unit_scale()`. Frontend formatting reads only this map. */
 export const CURRENCY_SCALE_MAP: Record<CurrencyCode, 0 | 2 | 3> = {
   CNY: 2,
