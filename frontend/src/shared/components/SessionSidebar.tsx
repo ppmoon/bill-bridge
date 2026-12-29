@@ -34,12 +34,25 @@ function statusLabel(status: RedactionStatus, hasLedger: boolean): string {
 
 function statusClass(status: RedactionStatus, hasLedger: boolean): string {
   if (hasLedger) {
-    return "bb-badge bb-badge-ok";
+    return "bb-badge bb-badge-info";
   }
   if (status === "redacted_confirmed") {
     return "bb-badge bb-badge-info";
   }
   return "bb-badge";
+}
+
+function verificationBadge(status: LedgerSummaryDto["status"]): {
+  label: string;
+  className: string;
+} {
+  if (status === "verified") {
+    return { label: "✓ 已对平", className: "bb-badge bb-badge-ok" };
+  }
+  if (status === "mismatch") {
+    return { label: "✕ 未对平", className: "bb-badge bb-badge-mismatch" };
+  }
+  return { label: "? 无法验证", className: "bb-badge bb-badge-unverifiable" };
 }
 
 export function SessionSidebar({
@@ -72,9 +85,12 @@ export function SessionSidebar({
                     {statusLabel(item.document.status, item.ledger !== null)}
                   </span>
                   {item.ledger !== null ? (
-                    <span className="bb-muted">
-                      {item.ledger.currency} · {item.ledger.status}
-                    </span>
+                    <>
+                      <span className={verificationBadge(item.ledger.status).className}>
+                        {verificationBadge(item.ledger.status).label}
+                      </span>
+                      <span className="bb-muted">{item.ledger.currency}</span>
+                    </>
                   ) : (
                     <span className="bb-muted">{item.document.detected_format}</span>
                   )}
