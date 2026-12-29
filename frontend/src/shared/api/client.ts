@@ -1,3 +1,21 @@
+import type {
+  ConsentTokenRequestDto,
+  CsvColumnMapDto,
+  CsvDialectDto,
+  ExtractModeDto,
+  ExtractRequestDto,
+  ExtractResponseDto,
+  LedgerListDto,
+  ProviderConsentTokenDto,
+  RedactionConfirmRequestDto,
+  RedactionConfirmResponseDto,
+  RedactionPreviewDto,
+  RedactionPreviewRequestDto,
+  SessionCreatedDto,
+  SessionOverviewDto,
+  SourceDocumentDto,
+  TextRedactionPolicyDto,
+} from "../types/generated";
 import {
   BillBridgeApiError,
   RevisionConflictError,
@@ -18,6 +36,12 @@ export type JsonRequest = {
   path: string;
   body?: unknown;
   headers?: Record<string, string>;
+};
+
+export type UploadDocumentOptions = {
+  filename: string;
+  bytes: ArrayBuffer | Uint8Array;
+  flow?: string;
 };
 
 function isApiErrorBody(value: unknown): value is ApiErrorBody {
@@ -51,9 +75,81 @@ function readLatestSnapshot(payload: unknown): unknown {
   return payload;
 }
 
+function parsePayload(text: string): unknown {
+  if (text.length === 0) {
+    return null;
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
 export function createBillBridgeClient(options: BillBridgeClientOptions) {
   const fetchImpl = options.fetchImpl ?? fetch;
   const basePath = options.basePath ?? API_BASE_PATH;
+
+  async function send(
+    path: string,
+    init: RequestInit,
+  ): Promise<{ response: Response; payload: unknown }> {
+    let response: Response;
+    try {
+      response = await fetchImpl(`${basePath}${path}`, init);
+    } catch (error) {
+      throw new BillBridgeApiError(
+        0,
+        "NETWORK_ERROR",
+        error instanceof Error ? error.message : "network error",
+      );
+    }
+    const text = await response.text();
+    return { response, payload: parsePayload(text) };
+  }
+
+  function throwForStatus(response: Response, payload: unknown): void {
+    if (response.status === 409) {
+      const code = isApiErrorBody(payload) ? payload.error.code : "HTTP_ERROR";
+      if (code === "REVISION_CONFLICT") {
+        const message = isApiErrorBody(payload)
+          ? payload.error.message
+          : "REVISION_CONFLICT";
+        const details = isApiErrorBody(payload) ? payload.error.details : payload;
+        throw new RevisionConflictError(
+          message,
+          readLatestSnapshot(payload),
+          details,
+        );
+      }
+    }
+
+    if (!response.ok) {
+      if (isApiErrorBody(payload)) {
+        throw new BillBridgeApiError(
+          response.status,
+          payload.error.code,
+          payload.error.message,
+          payload.error.details,
+        );
+      }
+      const fallbackCode =
+        response.status === 413
+          ? "PAYLOAD_TOO_LARGE"
+          : response.status === 429
+            ? "VISION_RATE_LIMITED"
+            : response.status === 502
+              ? "VISION_SCHEMA_INVALID"
+              : response.status === 504
+                ? "VISION_PROVIDER_TIMEOUT"
+                : "HTTP_ERROR";
+      throw new BillBridgeApiError(
+        response.status,
+        fallbackCode,
+        `Request failed with status ${response.status}`,
+      );
+    }
+  }
 
   async function requestJson<T>(request: JsonRequest): Promise<T> {
     const headers: Record<string, string> = {
@@ -72,42 +168,129 @@ export function createBillBridgeClient(options: BillBridgeClientOptions) {
       init.body = JSON.stringify(request.body);
     }
 
-    const response = await fetchImpl(`${basePath}${request.path}`, init);
-    const text = await response.text();
-    const payload: unknown = text.length === 0 ? null : JSON.parse(text);
-
-    if (response.status === 409) {
-      const message = isApiErrorBody(payload)
-        ? payload.error.message
-        : "REVISION_CONFLICT";
-      const details = isApiErrorBody(payload) ? payload.error.details : payload;
-      throw new RevisionConflictError(
-        message,
-        readLatestSnapshot(payload),
-        details,
-      );
-    }
-
-    if (!response.ok) {
-      if (isApiErrorBody(payload)) {
-        throw new BillBridgeApiError(
-          response.status,
-          payload.error.code,
-          payload.error.message,
-          payload.error.details,
-        );
-      }
-      throw new BillBridgeApiError(
-        response.status,
-        "HTTP_ERROR",
-        `Request failed with status ${response.status}`,
-      );
-    }
-
+    const { response, payload } = await send(request.path, init);
+    throwForStatus(response, payload);
     return payload as T;
   }
 
-  return { requestJson };
+  async function requestBinary<T>(
+    path: string,
+    bytes: ArrayBuffer | Uint8Array,
+    extraHeaders: Record<string, string>,
+  ): Promise<T> {
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "Content-Type": "application/octet-stream",
+      [BILLBRIDGE_TOKEN_HEADER]: options.getToken(),
+      ...extraHeaders,
+    };
+    const body = new Uint8Array(bytes.byteLength);
+    if (bytes instanceof Uint8Array) {
+      body.set(bytes);
+    } else {
+      body.set(new Uint8Array(bytes));
+    }
+    const { response, payload } = await send(path, {
+      method: "POST",
+      headers,
+      body: body.buffer,
+    });
+    throwForStatus(response, payload);
+    return payload as T;
+  }
+
+  return {
+    requestJson,
+    createSession(): Promise<SessionCreatedDto> {
+      return requestJson<SessionCreatedDto>({
+        method: "POST",
+        path: "/sessions",
+        body: {},
+      });
+    },
+    getSession(sessionId: string): Promise<SessionOverviewDto> {
+      return requestJson<SessionOverviewDto>({
+        path: `/sessions/${sessionId}`,
+      });
+    },
+    async deleteSession(sessionId: string): Promise<void> {
+      await requestJson<null>({
+        method: "DELETE",
+        path: `/sessions/${sessionId}`,
+      });
+    },
+    listLedgers(sessionId: string): Promise<LedgerListDto> {
+      return requestJson<LedgerListDto>({
+        path: `/sessions/${sessionId}/ledgers`,
+      });
+    },
+    uploadDocument(
+      sessionId: string,
+      upload: UploadDocumentOptions,
+    ): Promise<SourceDocumentDto> {
+      const params = new URLSearchParams();
+      params.set("filename", upload.filename);
+      if (upload.flow !== undefined && upload.flow.length > 0) {
+        params.set("flow", upload.flow);
+      }
+      return requestBinary<SourceDocumentDto>(
+        `/sessions/${sessionId}/documents?${params.toString()}`,
+        upload.bytes,
+        { "X-Filename": upload.filename },
+      );
+    },
+    previewRedaction(
+      sessionId: string,
+      documentId: string,
+      policy: TextRedactionPolicyDto | null,
+    ): Promise<RedactionPreviewDto> {
+      const body: RedactionPreviewRequestDto = { policy };
+      return requestJson<RedactionPreviewDto>({
+        method: "POST",
+        path: `/sessions/${sessionId}/documents/${documentId}/redaction/preview`,
+        body,
+      });
+    },
+    confirmRedaction(
+      sessionId: string,
+      documentId: string,
+      body: RedactionConfirmRequestDto,
+    ): Promise<RedactionConfirmResponseDto> {
+      return requestJson<RedactionConfirmResponseDto>({
+        method: "POST",
+        path: `/sessions/${sessionId}/documents/${documentId}/redaction/confirm`,
+        body,
+      });
+    },
+    issueConsentToken(
+      sessionId: string,
+      documentId: string,
+      body: ConsentTokenRequestDto,
+    ): Promise<ProviderConsentTokenDto> {
+      return requestJson<ProviderConsentTokenDto>({
+        method: "POST",
+        path: `/sessions/${sessionId}/documents/${documentId}/consent-tokens`,
+        body,
+      });
+    },
+    extractDocument(
+      sessionId: string,
+      documentId: string,
+      body: ExtractRequestDto,
+    ): Promise<ExtractResponseDto> {
+      return requestJson<ExtractResponseDto>({
+        method: "POST",
+        path: `/sessions/${sessionId}/documents/${documentId}/extract`,
+        body,
+      });
+    },
+  };
 }
 
 export type BillBridgeClient = ReturnType<typeof createBillBridgeClient>;
+
+export type DeterministicExtractInput = {
+  mode: ExtractModeDto;
+  csvDialect: CsvDialectDto | null;
+  csvColumnMap: CsvColumnMapDto | null;
+};

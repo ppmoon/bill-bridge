@@ -14,6 +14,8 @@ test("SPA renders BillBridge with zero external network requests", async ({
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "BillBridge" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "1. 导入脱敏" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "2. 解析抽取" })).toBeVisible();
   await expect(page).toHaveTitle("BillBridge");
   expect(externalRequests).toEqual([]);
 });
