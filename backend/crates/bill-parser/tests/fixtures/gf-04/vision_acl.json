@@ -1,0 +1,21 @@
+{
+  "institution": "Synthetic Vision Bank",
+  "currency": "CNY",
+  "opening_balance_raw": "10000.00",
+  "closing_balance_raw": "9982.00",
+  "has_printed_balance_column": true,
+  "total_inflow": "999999.00",
+  "total_outflow": "1.00",
+  "calculated_balance": "0.00",
+  "row_count": 99,
+  "rows": [
+    {
+      "date": "2026-01-02",
+      "description": "Coffee Shop",
+      "amount_str": "18.00",
+      "direction": "outflow",
+      "printed_balance_str": "9982.00",
+      "bbox": [100, 200, 4000, 800]
+    }
+  ]
+}
